@@ -154,6 +154,11 @@ class FoodRepository {
     return id;
   }
 
+  /// Deletes a food. Foreign keys cascade to portions and diary entries.
+  Future<void> deleteFood(int foodId) async {
+    await (_db.delete(_db.foods)..where((t) => t.id.equals(foodId))).go();
+  }
+
   Future<int> count() async {
     final row = await _db.customSelect('SELECT COUNT(*) AS c FROM foods').getSingle();
     return row.data['c'] as int? ?? 0;

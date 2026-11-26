@@ -14,6 +14,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/nutrition/nutrients.dart';
 import '../../../core/utils/dates.dart';
 import '../../meals/meal_types.dart';
+import 'custom_food_sheet.dart';
 
 const Map<String, String> foodCategoryLabels = <String, String>{
   'rice': 'برنج و غلات',
@@ -89,6 +90,19 @@ class _FoodSearchPageState extends ConsumerState<FoodSearchPage> {
     }
   }
 
+  Future<void> _createCustomFood() async {
+    final id = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext context) => const CustomFoodSheet(),
+    );
+    if (id != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('غذای من ساخته شد و در فهرست است.')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -117,6 +131,13 @@ class _FoodSearchPageState extends ConsumerState<FoodSearchPage> {
             ),
           ],
         ),
+        actions: <Widget>[
+          IconButton(
+            onPressed: _createCustomFood,
+            icon: const Icon(Icons.add_rounded),
+            tooltip: 'ساخت غذای من',
+          ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -365,6 +386,35 @@ class _FoodDetailSheetState extends ConsumerState<FoodDetailSheet> {
         fiberG: widget.food.fiberPer100g,
       ).forGrams(_grams);
 
+  Future<void> _delete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: const Text('حذف غذای من'),
+        content: const Text(
+          'این غذا و همهٔ وعده‌هایی که با آن ثبت کرده‌ای حذف می‌شوند. این کار برگشت‌پذیر نیست.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('انصراف'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('حذف'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(foodRepositoryProvider).deleteFood(widget.food.id);
+    ref.invalidate(foodSearchProvider);
+    ref.invalidate(foodCountProvider);
+    ref.invalidate(recentFoodsProvider);
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
   Future<void> _add() async {
     if (_grams <= 0) return;
     setState(() => _saving = true);
@@ -395,7 +445,22 @@ class _FoodDetailSheetState extends ConsumerState<FoodDetailSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Text(widget.food.nameFa, style: theme.textTheme.titleLarge),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    widget.food.nameFa,
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                if (widget.food.isCustom)
+                  IconButton(
+                    onPressed: _delete,
+                    icon: const Icon(Icons.delete_outline_rounded),
+                    tooltip: 'حذف غذای من',
+                  ),
+              ],
+            ),
             if (widget.food.nameEn != null)
               Text(
                 widget.food.nameEn!,

@@ -25,7 +25,7 @@ connectivity and never turns the user's data into a product.
 | 3 | Food data foundation + curation pipeline | Partial — 138 curated foods, target 1000 |
 | 4 | Product UI: onboarding, dashboard, diary, search, progress, settings | Done |
 | 5 | Local coach + optional external AI adapter | Done (external path untested without a key) |
-| 6 | QA, docs, release build | Tests/docs done; release APK built (debug-signed, arm64) |
+| 6 | QA, docs, release build | Tests/docs done; release APK built and signed with the local release key (arm64); AAB pending SDK reinstall |
 
 ### Phase 1 — foundation
 
@@ -69,6 +69,7 @@ connectivity and never turns the user's data into a product.
 
 ### Phase 6 — remaining
 
-- Configure release signing, produce an AAB, re-enable R8, add remaining ABIs.
+- Produce the AAB (config ready; first run hit a local SDK/disk failure),
+  re-enable R8, add remaining ABIs.
 - Grow the curated food set to 1000 with the same source/confidence policy.
 - Optional: barcode camera scanning, notifications scheduler, CSV export.

@@ -2,7 +2,7 @@
 
 Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 
-**Result: 219 tests, 219 passed, 0 failed.**
+**Result: 221 tests, 221 passed, 0 failed.**
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -12,9 +12,9 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 | `test/nutrition/weight_trend_test.dart` | 6 | empty, invalid, duplicates, smoothing, slope, insufficient history |
 | `test/nutrition/adherence_test.dart` | 5 | logging rate, compliance rates, notes |
 | `test/core/dates_test.dart` | 5 | Jalali round-trips, digit shaping, search folding, date keys |
-| `test/database/repositories_test.dart` | 10 | CRUD, normalized search, custom food, cascade, totals, transactions rollback, weight uniqueness, water reset |
+| `test/database/repositories_test.dart` | 11 | CRUD, normalized search, custom food, repository delete cascade, totals, transactions rollback, weight uniqueness, water reset |
 | `test/data/seed_data_test.dart` | 6 | schema of seed, plausibility, energy consistency, unique names, category coverage |
-| `test/widget/app_smoke_test.dart` | 2 | design-system render, app boots into onboarding with in-memory DB |
+| `test/widget/app_smoke_test.dart` | 3 | design-system render, app boots into onboarding, custom food creation flow with in-memory DB |
 
 ## What is verified
 
@@ -23,7 +23,11 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 - Underweight, minor, pregnant and medical profiles never receive unsafe
   automatic targets.
 - Persian search folds Arabic letters and ZWNJ; custom foods match by barcode.
-- Foreign-key cascade removes diary rows with a deleted food.
+- Foreign-key cascade removes diary rows with a deleted food, including when
+  the deletion goes through `FoodRepository.deleteFood`.
+- A user can create a custom food from the search screen (name + energy, empty
+  macros treated as zero) and it is persisted; the sheet validates Persian and
+  Latin digits.
 - Transactions roll back on failure.
 - Seed data has no duplicate names, no implausible values and no energy
   mismatches above the documented tolerance.
@@ -50,7 +54,15 @@ application-label: NutriMind
 uses-permission: android.permission.INTERNET
 ```
 
-The APK is debug-signed and carries Flutter/Dart code for arm64 only; see
+`apksigner verify --print-certs` confirms the release key, not the debug key:
+
+```text
+Signer #1 certificate DN: CN=NutriMind, OU=Mobile, O=NutriMind, L=Tehran, C=IR
+Signer #1 certificate SHA-256: 19f46a1a5ce48785b5b1b2481643d9fc172931be7b40c77e54a92a45759af570
+```
+
+The APK carries Flutter/Dart code for arm64 only. The AAB task is configured
+but its first run was interrupted by a local SDK/disk failure; see
 `docs/KNOWN_ISSUES.md` and `docs/SETUP.md`.
 
 ## Static analysis

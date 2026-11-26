@@ -98,6 +98,32 @@ void main() {
       expect(found!.isCustom, isTrue);
       expect(found.verified, isFalse);
     });
+
+    test('deleting a custom food removes its portions and diary rows', () async {
+      final foodId = await foods.createCustomFood(
+        const CustomFoodDraft(
+          nameFa: 'املت خانگی',
+          category: 'custom',
+          caloriesPer100g: 190,
+          proteinPer100g: 12,
+          carbsPer100g: 2,
+          fatPer100g: 15,
+        ),
+      );
+      await diary.addEntry(
+        day: DateTime(2026, 3, 21),
+        mealTypeCode: 'breakfast',
+        foodId: foodId,
+        grams: 120,
+      );
+      expect(await foods.portionsOf(foodId), isNotEmpty);
+
+      await foods.deleteFood(foodId);
+
+      expect(await foods.byId(foodId), equals(null));
+      expect(await foods.portionsOf(foodId), isEmpty);
+      expect(await diary.entriesFor(DateTime(2026, 3, 21)), isEmpty);
+    });
   });
 
   group('diary', () {

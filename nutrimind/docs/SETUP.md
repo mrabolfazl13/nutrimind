@@ -7,7 +7,7 @@
 | Flutter | 3.47.2 stable (`C:\flutter-sdk\flutter`) |
 | Dart | 3.13.2 |
 | JDK | 17 (`C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot`) |
-| Android SDK | `E:\AndroidSdk` — platforms 35 + 36, build-tools 36.0.0, platform-tools, NDK 28.2.13676358 |
+| Android SDK | `E:\AndroidSdk` — platforms 35 + 36, build-tools 36.0.0, platform-tools, NDK 28.2.13676358 (this machine later lost the platform/NDK folders to a disk-space cleanup; reinstall them before rebuilding) |
 | Gradle user home | `E:\gradle-home` (includes the mirror init script) |
 | Pub cache | `E:\pub-cache` |
 
@@ -82,8 +82,10 @@ build\app\outputs\flutter-apk\app-release.apk   26.1 MB
 package ai.nutrimind.nutrimind  versionName 0.1.0  minSdk 24  targetSdk 36
 ```
 
-The artifact is signed with the debug keystore, bundles the Flutter engine and
-Dart AOT code for arm64 only, and is built with R8 shrinking disabled (see
+The artifact is signed with the local **release** key (verified with
+`apksigner verify --print-certs`: `CN=NutriMind`,
+SHA-256 `19f4…f570`), bundles the Flutter engine and Dart AOT code for arm64
+only, and is built with R8 shrinking disabled (see
 `docs/KNOWN_ISSUES.md`).
 
 Build command:
@@ -114,8 +116,46 @@ Notes:
   (`flutter precache --android`); the release build uses the release
   artifacts that were already cached.
 
-For a store build, add a real signing config and consider re-enabling R8:
+## Release signing
+
+`android/app/build.gradle.kts` reads `android/key.properties` when it exists:
+
+```properties
+storePassword=…
+keyPassword=…
+keyAlias=nutrimind
+storeFile=E:/keys/nutrimind-release.jks
+```
+
+`key.properties` is gitignored. The keystore used on this machine is
+`E:\keys\nutrimind-release.jks` (alias `nutrimind`, RSA 4096, validity
+10000 days); **back it up** — losing it prevents updates to an installed app.
+Without `key.properties` the release build falls back to the debug keystore so
+a fresh clone still builds.
+
+For a store bundle:
 
 ```powershell
 flutter build appbundle --release --target-platform android-arm64
+# → build\app\outputs\bundle\release\app-release.aab
 ```
+
+This command is configured but has not completed on this machine: the first
+attempt failed after a disk-space cleanup removed the SDK platform/NDK folders.
+Reinstall `platforms;android-36` and NDK `28.2.13676358`, then rerun it.
+
+## Reinstalling wiped SDK components
+
+The SDK is only needed for Android builds. On this network use the Tencent
+mirror (Google is blocked):
+
+```text
+https://mirrors.cloud.tencent.com/AndroidSDK/platform-36_r02.zip
+https://mirrors.cloud.tencent.com/AndroidSDK/build-tools_r36-windows.zip   # may be absent; r34 works for apksigner/aapt
+https://mirrors.cloud.tencent.com/AndroidSDK/android-ndk-r28c-windows.zip
+```
+
+Extract each into `E:\AndroidSdk\platforms\android-36`,
+`E:\AndroidSdk\build-tools\36.0.0` and
+`E:\AndroidSdk\ndk\28.2.13676358` respectively. The NDK zip is ~750 MB; free
+disk first.
