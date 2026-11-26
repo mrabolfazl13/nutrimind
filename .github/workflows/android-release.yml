@@ -98,8 +98,9 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Warm Gradle wrapper
-        working-directory: nutrimind/android
         run: |
+          cd android
+          chmod +x gradlew
           for attempt in 1 2 3 4 5; do
             if ./gradlew --version > /dev/null 2>&1; then
               echo "Gradle wrapper ready (attempt $attempt)"
