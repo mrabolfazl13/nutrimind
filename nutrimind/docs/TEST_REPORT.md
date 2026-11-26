@@ -2,7 +2,7 @@
 
 Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 
-**Result: 221 tests, 221 passed, 0 failed.**
+**Result: 225 tests, 225 passed, 0 failed.**
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -12,7 +12,8 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 | `test/nutrition/weight_trend_test.dart` | 6 | empty, invalid, duplicates, smoothing, slope, insufficient history |
 | `test/nutrition/adherence_test.dart` | 5 | logging rate, compliance rates, notes |
 | `test/core/dates_test.dart` | 5 | Jalali round-trips, digit shaping, search folding, date keys |
-| `test/database/repositories_test.dart` | 11 | CRUD, normalized search, custom food, repository delete cascade, totals, transactions rollback, weight uniqueness, water reset |
+| `test/core/csv_export_test.dart` | 3 | RFC 4180 escaping, BOM/CRLF output, Persian header, empty diary |
+| `test/database/repositories_test.dart` | 12 | CRUD, normalized search, custom food, repository delete cascade, cross-day export query, totals, transactions rollback, weight uniqueness, water reset |
 | `test/data/seed_data_test.dart` | 6 | schema of seed, plausibility, energy consistency, unique names, category coverage |
 | `test/widget/app_smoke_test.dart` | 3 | design-system render, app boots into onboarding, custom food creation flow with in-memory DB |
 
@@ -28,6 +29,8 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 - A user can create a custom food from the search screen (name + energy, empty
   macros treated as zero) and it is persisted; the sheet validates Persian and
   Latin digits.
+- CSV export escapes commas/quotes/newlines, writes a UTF-8 BOM and CRLF rows
+  with Latin digits, and reads entries across all days oldest first.
 - Transactions roll back on failure.
 - Seed data has no duplicate names, no implausible values and no energy
   mismatches above the documented tolerance.
@@ -62,8 +65,7 @@ Signer #1 certificate SHA-256: 19f46a1a5ce48785b5b1b2481643d9fc172931be7b40c77e5
 ```
 
 The APK carries Flutter/Dart code for arm64 only. The AAB task is configured
-but its first run was interrupted by a local SDK/disk failure; see
-`docs/KNOWN_ISSUES.md` and `docs/SETUP.md`.
+but needs the NDK; see `docs/KNOWN_ISSUES.md` and `docs/SETUP.md`.
 
 ## Static analysis
 

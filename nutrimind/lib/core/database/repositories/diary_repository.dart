@@ -41,6 +41,25 @@ class DiaryRepository {
     });
   }
 
+  /// Every entry, oldest first, used by the CSV export.
+  Future<List<DiaryEntry>> allEntries({int limit = 5000}) async {
+    final query = _db.select(_db.mealEntries).join(<Join<HasResultSet, dynamic>>[
+      innerJoin(_db.foods, _db.foods.id.equalsExp(_db.mealEntries.foodId)),
+    ])
+      ..orderBy(<OrderingTerm>[
+        OrderingTerm.asc(_db.mealEntries.logDate),
+        OrderingTerm.asc(_db.mealEntries.id),
+      ])
+      ..limit(limit);
+    final rows = await query.get();
+    return rows
+        .map((TypedResult row) => DiaryEntry(
+              entry: row.readTable(_db.mealEntries),
+              food: row.readTable(_db.foods),
+            ))
+        .toList();
+  }
+
   Future<List<DiaryEntry>> entriesFor(DateTime day) async {
     final key = dateKey(day);
     final query = _db.select(_db.mealEntries).join(<Join<HasResultSet, dynamic>>[

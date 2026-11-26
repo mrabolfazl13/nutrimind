@@ -13,6 +13,7 @@ import '../core/nutrition/nutrients.dart';
 import '../core/nutrition/nutrition_engine.dart';
 import '../core/nutrition/nutrition_models.dart';
 import '../core/services/backup_service.dart';
+import '../features/settings/application/csv_export_service.dart';
 import '../core/utils/dates.dart';
 import 'preferences.dart';
 
@@ -49,6 +50,11 @@ final Provider<WaterRepository> waterRepositoryProvider =
 final Provider<SettingsRepository> settingsRepositoryProvider =
     Provider<SettingsRepository>((Ref ref) {
   return SettingsRepository(ref.watch(databaseProvider));
+});
+
+final Provider<CsvExportService> csvExportServiceProvider =
+    Provider<CsvExportService>((Ref ref) {
+  return CsvExportService(ref.watch(diaryRepositoryProvider));
 });
 
 final Provider<BackupService> backupServiceProvider =

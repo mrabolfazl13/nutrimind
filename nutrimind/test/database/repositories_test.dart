@@ -176,6 +176,28 @@ void main() {
       expect(rows.last.calories, closeTo(390, 0.001));
     });
 
+    test('allEntries returns every day oldest first for export', () async {
+      final foodId = (await foods.save(_food(nameFa: 'ماست'))).id;
+      await diary.addEntry(
+        day: DateTime(2026, 3, 22),
+        mealTypeCode: 'breakfast',
+        foodId: foodId,
+        grams: 100,
+      );
+      await diary.addEntry(
+        day: DateTime(2026, 3, 20),
+        mealTypeCode: 'dinner',
+        foodId: foodId,
+        grams: 200,
+      );
+
+      final all = await diary.allEntries();
+
+      expect(all.length, 2);
+      expect(all.first.entry.logDate, '2026-03-20');
+      expect(all.last.entry.logDate, '2026-03-22');
+    });
+
     test('moving an entry between meals preserves grams', () async {
       final foodId = (await foods.save(_food(nameFa: 'نان سنگک'))).id;
       final id = await diary.addEntry(

@@ -140,9 +140,11 @@ flutter build appbundle --release --target-platform android-arm64
 # → build\app\outputs\bundle\release\app-release.aab
 ```
 
-This command is configured but has not completed on this machine: the first
-attempt failed after a disk-space cleanup removed the SDK platform/NDK folders.
-Reinstall `platforms;android-36` and NDK `28.2.13676358`, then rerun it.
+This command is configured but has not completed on this machine. The bundle
+needs NDK `28.2.13676358` because the transitive `jni` plugin compiles native
+code; a disk cleanup removed the NDK, and reinstalling it (~750 MB) was
+skipped. Platform 36 and build-tools are installed again, so after restoring
+the NDK the command above should produce the bundle.
 
 ## Reinstalling wiped SDK components
 

@@ -33,13 +33,14 @@
 - Progress: animated custom-painted weight chart with moving average, range
   selector, adherence report, weigh-in dialog, log list.
 - Coach: local chat, suggestion chips, typing indicator, privacy banner.
-- Settings: theme, digits, profile editing, AI consent sheet, backup/restore,
-  wipe, formula explanation, licenses.
+- Settings: theme, digits, profile editing, AI consent sheet, JSON
+  backup/restore, CSV export of all diary rows (RFC 4180, UTF-8 BOM, saved to
+  app documents), wipe, formula explanation, licenses.
 
 ### Quality
 - `flutter analyze`: clean (0 issues).
-- 221 tests: 196 engine/units/trend/adherence, 5 Jalali/search utilities,
-  11 database integration, 6 seed-data validation, 3 widget.
+- 225 tests: 196 engine/units/trend/adherence, 5 Jalali/search utilities,
+  3 CSV formatting, 12 database integration, 6 seed-data validation, 3 widget.
 - Release APK built and inspected: 26.1 MB, `ai.nutrimind.nutrimind`
   0.1.0, minSdk 24, targetSdk 36, arm64, signed with the local release key
   (SHA-256 `19f4…f570`).
@@ -51,5 +52,5 @@
 1. Build the AAB once the SDK is reinstalled; re-enable R8; add x86_64 and
    armeabi-v7a ABIs.
 2. Grow curated foods 138 → 1000 through the workflow in DATA_CURATION.
-3. Optional: barcode camera scan, notifications scheduling, CSV export.
+3. Optional: barcode camera scan, notifications scheduling, file-picker import.
 4. Device QA: small screens, large font scale, TalkBack labels.

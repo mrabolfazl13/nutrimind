@@ -217,6 +217,15 @@ class SettingsPage extends ConsumerWidget {
                   const Divider(height: 1),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.table_view_rounded),
+                    title: const Text('خروجی CSV وعده‌ها'),
+                    subtitle: const Text('فایل قابل باز شدن در اکسل، فقط روی دستگاه'),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () => _exportCsv(context, ref),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.restore_rounded),
                     title: const Text('بازیابی آخرین پشتیبان'),
                     subtitle: const Text('از پوشه اسناد همین برنامه'),
@@ -529,6 +538,37 @@ class SettingsPage extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('پشتیبان‌گیری ناموفق بود: ' + error.toString())),
+      );
+    }
+  }
+
+  Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
+    try {
+      final file = await ref.read(csvExportServiceProvider).exportDiary();
+      if (!context.mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (BuildContext context) => AlertDialog(
+          title: const Text('خروجی CSV ساخته شد'),
+          content: SelectableText(file.path),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: file.path));
+              },
+              child: const Text('کپی مسیر'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('بستن'),
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('خروجی CSV ناموفق بود: ' + error.toString())),
       );
     }
   }
