@@ -76,7 +76,8 @@ resolving `com.android.tools.build:gradle` or AndroidX artifacts.
 ## Android build status
 
 A release APK was built and inspected on this machine before the food
-database expansion:
+database expansion. Current signed builds come from CI (release `v0.1.0`,
+APK 28.2 MB / AAB 27.1 MB). The older local artifact was:
 
 ```text
 build\app\outputs\flutter-apk\app-release.apk   26.1 MB

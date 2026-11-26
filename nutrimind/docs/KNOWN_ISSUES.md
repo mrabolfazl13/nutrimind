@@ -11,15 +11,14 @@
    `--target-platform android-arm64` because the x86_64 engine artifact
    download times out on this network. Add the other ABIs on a better
    connection for an emulator/x86 build.
-3. **Release APK/AAB rebuilds currently need the NDK.** The transitive
-   `jni` plugin (via `flutter_secure_storage` 11) builds native code with
-   CMake, so Gradle requires NDK `28.2.13676358`. The local SDK has no NDK
-   (a disk cleanup removed it, and the ~750 MB re-download was skipped per the
-   user's instruction). Platforms 35/36, build-tools and platform-tools are
-   installed. The artifact in `E:\deliverables` therefore predates the food
-   database expansion. Install the NDK and accept its licence, then run
-   `flutter build apk --release --target-platform android-arm64` and
-   `flutter build appbundle --release --target-platform android-arm64`.
+3. **Local release rebuilds currently need the NDK; CI provides it.** The
+   transitive `jni` plugin (via `flutter_secure_storage` 11) builds native code
+   with CMake, so Gradle requires NDK `28.2.13676358`. The local SDK has no NDK
+   (a disk cleanup removed it and the ~750 MB re-download was skipped per the
+   user's instruction), but GitHub Actions installs it and publishes a signed
+   arm64 APK + AAB on every `v*` tag — see the `v0.1.0` release. The old file
+   in `E:\deliverables` predates both the branding and the food expansion;
+   download the current APK from the GitHub release instead.
 
 ## Product gaps
 
