@@ -2,6 +2,16 @@
 
 ## Delivered in this iteration
 
+### Brand and delivery
+- Custom product mark (cream leaf in a mint progress ring on deep teal) with
+  legacy, round, adaptive and monochrome Android icons, plus branded pre-12
+  and Android 12+ splash screens. Default framework icon/splash removed; no
+  user-facing screen or launcher label names the implementation stack.
+  Assets and regeneration steps in `docs/BRANDING.md`.
+- GitHub Actions pipeline (`.github/workflows/android-release.yml`) analyzes,
+  tests, builds signed arm64 APK + AAB and publishes a GitHub release on
+  `v*` tags.
+
 ### Food database
 - Seed expanded from 138 foods / 138 portions to **11,330 foods / 35,249
   household portions** (18 categories). Curated tier: 457 original records;

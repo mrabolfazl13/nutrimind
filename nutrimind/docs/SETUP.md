@@ -75,7 +75,8 @@ resolving `com.android.tools.build:gradle` or AndroidX artifacts.
 
 ## Android build status
 
-A release APK has been built and inspected on this machine:
+A release APK was built and inspected on this machine before the food
+database expansion:
 
 ```text
 build\app\outputs\flutter-apk\app-release.apk   26.1 MB
@@ -145,6 +146,30 @@ needs NDK `28.2.13676358` because the transitive `jni` plugin compiles native
 code; a disk cleanup removed the NDK, and reinstalling it (~750 MB) was
 skipped. Platform 36 and build-tools are installed again, so after restoring
 the NDK the command above should produce the bundle.
+
+## CI/CD (GitHub Actions)
+
+`.github/workflows/android-release.yml` at the repository root builds Android
+on every push to `main` and publishes a GitHub release for `v*` tags (or a
+manual run with the `release` input enabled).
+
+Pipeline: checkout → JDK 17 → Android SDK + NDK `28.2.13676358` → Flutter
+`3.47.2` → `flutter pub get` → `flutter analyze --no-pub` →
+`flutter test --no-pub` → signed APK + AAB (`android-arm64`) → artifact upload
+→ GitHub release with generated notes.
+
+The workflow restores the release keystore from repository secrets:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | base64 of `nutrimind-release.jks` |
+| `ANDROID_KEY_ALIAS` | `nutrimind` |
+| `ANDROID_STORE_PASSWORD` | keystore password |
+| `ANDROID_KEY_PASSWORD` | key password |
+
+If the secrets are missing, the build still succeeds but is debug-signed and
+the workflow prints a warning; it is not store-ready in that case. Never
+commit `android/key.properties` or the `.jks` file.
 
 ## Reinstalling wiped SDK components
 
