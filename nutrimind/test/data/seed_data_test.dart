@@ -54,8 +54,10 @@ void main() {
       expect(n('carbs'), inInclusiveRange(0, 100), reason: name);
       expect(n('fat'), inInclusiveRange(0, 100), reason: name);
       expect(n('fiber'), inInclusiveRange(0, 100), reason: name);
-      final sum = n('protein') + n('carbs') + n('fat') + n('fiber');
-      expect(sum, lessThanOrEqualTo(115), reason: name + ' macro sum');
+      // Fibre is reported inside carbohydrate on some labels, so it is
+      // excluded from this cross-check to avoid rejecting spices.
+      final sum = n('protein') + n('carbs') + n('fat');
+      expect(sum, lessThanOrEqualTo(110), reason: name + ' macro sum');
       expect(n('portionGrams'), inInclusiveRange(1, 1000), reason: name);
       final confidence = food['confidence'] as int;
       expect(confidence, inInclusiveRange(0, 100), reason: name);
@@ -94,6 +96,49 @@ void main() {
       final name = food['nameFa'] as String;
       expect(RegExp(r'[\u0600-\u06FF]').hasMatch(name), isTrue, reason: name);
     }
+  });
+
+  test('every food declares household portions with one default', () {
+    for (final food in foods) {
+      final name = food['nameFa'] as String;
+      final portions = (food['portions'] as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      expect(portions, isNotEmpty, reason: name);
+      final labels = <String>{};
+      for (final portion in portions) {
+        final label = portion['label'] as String;
+        expect(label.trim(), isNotEmpty, reason: name);
+        expect(labels.add(label), isTrue, reason: name + ': ' + label);
+        final grams = (portion['grams'] as num).toDouble();
+        expect(grams, inInclusiveRange(1, 1000), reason: name + ': ' + label);
+      }
+      expect(
+        portions.any((p) =>
+            p['label'] == food['portionLabel'] &&
+            (p['grams'] as num).toDouble() ==
+                (food['portionGrams'] as num).toDouble()),
+        isTrue,
+        reason: name + ' default portion must be listed',
+      );
+    }
+  });
+
+  test('seed is broad enough for everyday logging', () {
+    expect(foods.length, greaterThanOrEqualTo(450));
+    final portionCount = foods.fold<int>(
+      0,
+      (sum, f) => sum + (f['portions'] as List<dynamic>).length,
+    );
+    expect(portionCount, greaterThanOrEqualTo(1000));
+    final byCategory = <String, int>{};
+    for (final food in foods) {
+      final category = food['category'] as String;
+      byCategory[category] = (byCategory[category] ?? 0) + 1;
+    }
+    for (final entry in byCategory.entries) {
+      expect(entry.value, greaterThanOrEqualTo(15), reason: entry.key);
+    }
+    expect(byCategory.length, greaterThanOrEqualTo(15));
   });
 
   test('seed covers the main Iranian food categories', () {

@@ -264,6 +264,12 @@ class SettingsPage extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Text(
+                    'بخشی از داده‌های تکمیلی غذا (۱۰٬۸۷۳ رکورد) از پایگاه Fig Fit '
+                    'با مجوز CC BY-NC-SA 4.0 گرفته شده است.',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
                     'هیچ داده‌ای بدون اجازه تو از دستگاه خارج نمی‌شود و '
                     'هیچ حسابی برای استفاده از برنامه لازم نیست.',
                     style: theme.textTheme.labelSmall,

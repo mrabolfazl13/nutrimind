@@ -32,6 +32,7 @@ const Map<String, String> foodCategoryLabels = <String, String>{
   'international': 'غذای جهانی',
   'packaged': 'بسته‌بندی‌شده',
   'sweet': 'شیرینی و دسر',
+  'other': 'سایر غذاها',
   'custom': 'غذای من',
 };
 

@@ -39,6 +39,10 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Raw third-party dataset (CC BY-NC-SA 4.0); regenerate the seed from it
+/foods.csv
+/food_units.csv
+
 # Android Studio will place build artifacts here
 /android/app/debug
 /android/app/profile

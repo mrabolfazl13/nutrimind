@@ -48,6 +48,7 @@ class _CustomFoodSheetState extends ConsumerState<CustomFoodSheet> {
     'international',
     'packaged',
     'sweet',
+    'other',
   ];
 
   @override

@@ -2,6 +2,17 @@
 
 ## Delivered in this iteration
 
+### Food database
+- Seed expanded from 138 foods / 138 portions to **11,330 foods / 35,249
+  household portions** (18 categories). Curated tier: 457 original records;
+  extended tier: 10,873 Fig Fit records (CC BY-NC-SA 4.0) filtered for
+  plausible energy/macros. Detailed provenance and filters in
+  `docs/DATA_CURATION.md`.
+- Seed loader v4: bulk batched inserts inside one transaction, portion rows
+  with defaults, idempotent upgrades that add only missing foods/portions by
+  Persian name and preserve user data.
+- New `other` (سایر غذاها) category for records the classifier cannot place.
+
 ### Core
 - Flutter project (`ai.nutrimind.nutrimind`) with Material 3 theme, Vazirmatn,
   forced RTL, `fa_IR` localization.
@@ -10,7 +21,7 @@
 - Repositories: food (normalized search, favourites, custom food, barcode,
   delete with cascade), profile, diary (join + SQL totals + daily aggregation),
   weight, water, settings.
-- Idempotent seed loader (138 foods, versioned).
+- Idempotent seed loader (11,330 foods + 35,249 portions, versioned).
 - Nutrition engine with explanation and safety flags; units, weight trend
   (7-day moving average), adherence calculator.
 - Backup service: JSON export, import, full user-data wipe.
@@ -39,8 +50,9 @@
 
 ### Quality
 - `flutter analyze`: clean (0 issues).
-- 225 tests: 196 engine/units/trend/adherence, 5 Jalali/search utilities,
-  3 CSV formatting, 12 database integration, 6 seed-data validation, 3 widget.
+- 230 tests: 196 engine/units/trend/adherence, 5 Jalali/search utilities,
+  3 CSV formatting, 12 database integration, 8 seed-data validation,
+  3 seed-loader integration, 3 widget.
 - Release APK built and inspected: 26.1 MB, `ai.nutrimind.nutrimind`
   0.1.0, minSdk 24, targetSdk 36, arm64, signed with the local release key
   (SHA-256 `19f4…f570`).

@@ -18,11 +18,12 @@ class FoodCategories {
   static const international = 'international';
   static const packaged = 'packaged';
   static const sweet = 'sweet';
+  static const other = 'other';
   static const custom = 'custom';
 
   static const all = <String>[
     rice, bread, iranianDish, dairy, fruit, vegetable, legume, nut, meat,
-    fish, drink, fastFood, international, packaged, sweet, custom,
+    fish, drink, fastFood, international, packaged, sweet, other, custom,
   ];
 }
 
