@@ -181,6 +181,11 @@ def main() -> None:
     save_png(master, BRAND / 'icon-1024.png')
     save_png(master.resize((512, 512), Image.Resampling.LANCZOS), BRAND / 'icon-512.png')
 
+    # Store listing icons: full-bleed square PNG, no transparent corners.
+    store = composition(1024, True, 0.74, False)
+    save_png(store, BRAND / 'store-icon-1024.png')
+    save_png(store.resize((512, 512), Image.Resampling.LANCZOS), BRAND / 'store-icon-512.png')
+
     legacy = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}
     for density, px in legacy.items():
         icon = composition(px, True, 0.74, True)
