@@ -8,6 +8,7 @@ import '../../app/preferences.dart';
 import '../../app/providers.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/update/update_models.dart';
+import '../../core/update/update_service.dart';
 
 enum _UpdateStage { checking, upToDate, available, downloading, ready, installing, permission, error }
 
