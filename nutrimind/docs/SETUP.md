@@ -172,6 +172,26 @@ If the secrets are missing, the build still succeeds but is debug-signed and
 the workflow prints a warning; it is not store-ready in that case. Never
 commit `android/key.properties` or the `.jks` file.
 
+## In-app updates
+
+Android builds read the installed version name through a small platform
+channel (`ai.nutrimind.nutrimind/updater`), then compare it with the latest
+public GitHub release (`mrabolfazl13/nutrimind`). Settings → «به‌روزرسانی
+برنامه» runs a manual check; the first Android screen also checks silently at
+most once every 24 hours while the preference is enabled.
+
+The download is verified against the release asset's SHA-256 digest and handed
+to the system installer through a `FileProvider`. This needs:
+
+- a published release with an asset ending in `-arm64.apk`;
+- the `REQUEST_INSTALL_PACKAGES` permission (already in the manifest);
+- the user allowing installs from NutriMind in Android's unknown-sources
+  setting, which the update sheet links to when needed.
+
+To test the flow, bump `version:` in `pubspec.yaml`, tag `vX.Y.Z`, wait for the
+release, then open Settings → «به‌روزرسانی برنامه» on a device running the old
+build. The release body becomes the in-app changelog.
+
 ## Reinstalling wiped SDK components
 
 The SDK is only needed for Android builds. On this network use the Tencent

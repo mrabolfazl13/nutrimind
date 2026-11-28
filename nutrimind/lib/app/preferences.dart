@@ -10,6 +10,8 @@ class Preferences {
     this.remindersEnabled = false,
     this.waterReminderEnabled = false,
     this.hasSeenCoachIntro = false,
+    this.autoUpdateCheck = true,
+    this.lastUpdateCheckMs,
   });
 
   final AppThemeMode themeMode;
@@ -17,12 +19,16 @@ class Preferences {
   final bool remindersEnabled;
   final bool waterReminderEnabled;
   final bool hasSeenCoachIntro;
+  final bool autoUpdateCheck;
+  final int? lastUpdateCheckMs;
 
   static const String keyTheme = 'pref.theme_mode';
   static const String keyDigits = 'pref.persian_digits';
   static const String keyReminders = 'pref.reminders';
   static const String keyWaterReminder = 'pref.water_reminder';
   static const String keyCoachIntro = 'pref.coach_intro';
+  static const String keyAutoUpdate = 'pref.auto_update';
+  static const String keyLastUpdateCheck = 'pref.last_update_check_ms';
 
   Preferences copyWith({
     AppThemeMode? themeMode,
@@ -30,6 +36,8 @@ class Preferences {
     bool? remindersEnabled,
     bool? waterReminderEnabled,
     bool? hasSeenCoachIntro,
+    bool? autoUpdateCheck,
+    int? lastUpdateCheckMs,
   }) {
     return Preferences(
       themeMode: themeMode ?? this.themeMode,
@@ -37,6 +45,8 @@ class Preferences {
       remindersEnabled: remindersEnabled ?? this.remindersEnabled,
       waterReminderEnabled: waterReminderEnabled ?? this.waterReminderEnabled,
       hasSeenCoachIntro: hasSeenCoachIntro ?? this.hasSeenCoachIntro,
+      autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
+      lastUpdateCheckMs: lastUpdateCheckMs ?? this.lastUpdateCheckMs,
     );
   }
 
@@ -54,6 +64,9 @@ class Preferences {
           await settings.readBool(keyWaterReminder, fallback: false),
       hasSeenCoachIntro:
           await settings.readBool(keyCoachIntro, fallback: false),
+      autoUpdateCheck:
+          await settings.readBool(keyAutoUpdate, fallback: true),
+      lastUpdateCheckMs: await settings.readInt(keyLastUpdateCheck),
     );
   }
 }

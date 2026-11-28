@@ -17,6 +17,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/repositories/profile_repository.dart';
 import '../../../core/nutrition/nutrition_models.dart';
 import '../../../core/utils/persian_text.dart';
+import '../../update/update_dialog.dart';
 
 const Map<NutritionGoal, String> _goalLabels = <NutritionGoal, String>{
   NutritionGoal.loseWeight: 'کاهش وزن',
@@ -54,6 +55,7 @@ class SettingsPage extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value;
     final evaluation = ref.watch(nutritionEvaluationProvider);
     final ai = ref.watch(aiConfigProvider).value;
+    final appVersion = ref.watch(appVersionProvider).value ?? '—';
 
     return Scaffold(
       appBar: AppBar(title: const Text('تنظیمات')),
@@ -254,7 +256,10 @@ class SettingsPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('NutriMind AI · نسخه ۰.۱.۰', style: theme.textTheme.bodyLarge),
+                  Text(
+                    'NutriMind AI · نسخه ' + appVersion,
+                    style: theme.textTheme.bodyLarge,
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'موتور تغذیه: Mifflin-St Jeor با اصلاحات ایمنی. '
@@ -275,6 +280,18 @@ class SettingsPage extends ConsumerWidget {
                     style: theme.textTheme.labelSmall,
                   ),
                   const SizedBox(height: AppSpacing.sm),
+                  const Divider(height: 1),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.system_update_rounded),
+                    title: const Text('به‌روزرسانی برنامه'),
+                    subtitle: Text(
+                      'نسخه فعلی ' + appVersion + ' · بررسی خودکار روزانه',
+                    ),
+                    trailing: const Icon(Icons.chevron_left_rounded),
+                    onTap: () => showUpdateDialog(context),
+                  ),
+                  const Divider(height: 1),
                   Wrap(
                     spacing: AppSpacing.sm,
                     children: <Widget>[
@@ -282,7 +299,7 @@ class SettingsPage extends ConsumerWidget {
                         onPressed: () => showLicensePage(
                           context: context,
                           applicationName: 'NutriMind AI',
-                          applicationVersion: '0.1.0',
+                          applicationVersion: appVersion,
                         ),
                         child: const Text('مجوزهای نرم‌افزار'),
                       ),

@@ -13,6 +13,7 @@ import '../core/nutrition/nutrients.dart';
 import '../core/nutrition/nutrition_engine.dart';
 import '../core/nutrition/nutrition_models.dart';
 import '../core/services/backup_service.dart';
+import '../core/update/update_service.dart';
 import '../features/settings/application/csv_export_service.dart';
 import '../core/utils/dates.dart';
 import 'preferences.dart';
@@ -125,10 +126,32 @@ class PreferencesNotifier extends Notifier<Preferences> {
         .read(settingsRepositoryProvider)
         .writeBool(Preferences.keyCoachIntro, true);
   }
+
+  Future<void> setAutoUpdateCheck(bool enabled) async {
+    state = state.copyWith(autoUpdateCheck: enabled);
+    await ref
+        .read(settingsRepositoryProvider)
+        .writeBool(Preferences.keyAutoUpdate, enabled);
+  }
+
+  Future<void> markUpdateChecked(DateTime when) async {
+    state = state.copyWith(lastUpdateCheckMs: when.millisecondsSinceEpoch);
+    await ref
+        .read(settingsRepositoryProvider)
+        .writeInt(Preferences.keyLastUpdateCheck, when.millisecondsSinceEpoch);
+  }
 }
 
 final NotifierProvider<PreferencesNotifier, Preferences> preferencesProvider =
     NotifierProvider<PreferencesNotifier, Preferences>(PreferencesNotifier.new);
+
+final Provider<UpdateService> updateServiceProvider =
+    Provider<UpdateService>((Ref ref) => UpdateService());
+
+/// Version name reported by Android, used by the update checker and About UI.
+final FutureProvider<String> appVersionProvider = FutureProvider<String>(
+  (Ref ref) => ref.watch(updateServiceProvider).currentVersion(),
+);
 
 final StreamProvider<Profile?> profileProvider =
     StreamProvider<Profile?>((Ref ref) {

@@ -56,13 +56,23 @@
 - Coach: local chat, suggestion chips, typing indicator, privacy banner.
 - Settings: theme, digits, profile editing, AI consent sheet, JSON
   backup/restore, CSV export of all diary rows (RFC 4180, UTF-8 BOM, saved to
-  app documents), wipe, formula explanation, licenses.
+  app documents), wipe, formula explanation, in-app update sheet, licenses.
+
+### In-app updates
+- Daily silent check against the public GitHub release feed (once per 24h,
+  on by default and switchable in Settings); manual check from the About card.
+- Shows current/latest version, release notes and size, downloads the arm64
+  APK into the app cache with a progress bar, verifies the SHA-256 digest
+  published by GitHub, then hands it to the Android package installer through
+  a `FileProvider`. Guides the user to the unknown-sources setting when the
+  permission is missing. The app stays fully usable when offline.
+- Version is read from the installed package instead of being hard-coded.
 
 ### Quality
 - `flutter analyze`: clean (0 issues).
-- 230 tests: 196 engine/units/trend/adherence, 5 Jalali/search utilities,
+- 237 tests: 196 engine/units/trend/adherence, 5 Jalali/search utilities,
   3 CSV formatting, 12 database integration, 8 seed-data validation,
-  3 seed-loader integration, 3 widget.
+  3 seed-loader integration, 7 update/versioning, 3 widget.
 - Release APK built and inspected: 26.1 MB, `ai.nutrimind.nutrimind`
   0.1.0, minSdk 24, targetSdk 36, arm64, signed with the local release key
   (SHA-256 `19f4…f570`).

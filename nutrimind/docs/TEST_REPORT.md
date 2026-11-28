@@ -2,7 +2,7 @@
 
 Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 
-**Result: 230 tests, 230 passed, 0 failed.**
+**Result: 237 tests, 237 passed, 0 failed.**
 
 | Suite | Tests | Covers |
 |---|---|---|
@@ -15,6 +15,7 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 | `test/core/csv_export_test.dart` | 3 | RFC 4180 escaping, BOM/CRLF output, Persian header, empty diary |
 | `test/database/repositories_test.dart` | 12 | CRUD, normalized search, custom food, repository delete cascade, cross-day export query, totals, transactions rollback, weight uniqueness, water reset |
 | `test/data/seed_data_test.dart` | 8 | schema of seed, plausibility, energy consistency, unique names, category coverage, portion defaults, dataset breadth |
+| `test/core/update_test.dart` | 7 | numeric version ordering, v/build metadata, arm64 asset choice, digest parsing, missing APK, release note cleanup |
 | `test/database/seed_loader_test.dart` | 3 | first-launch seeding, idempotency, v1 → v4 upgrade without duplicates |
 | `test/widget/app_smoke_test.dart` | 3 | design-system render, app boots into onboarding, custom food creation flow with in-memory DB |
 
@@ -46,6 +47,9 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 - Real-device widget tests (integration_test); the release APK was built and
   inspected with `aapt`, but not installed on a device here.
 - External AI client (requires a key and network; intentionally opt-in).
+- Update download/install against a real release on a physical device (the
+  parser and version comparison are unit-tested; the installer path is
+  exercised only through the Android build).
 - Accessibility audit (TalkBack, 200% font scale).
 
 ## Android artifact

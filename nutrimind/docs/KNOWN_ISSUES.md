@@ -43,7 +43,13 @@
 
 ## UX / polish
 
-10. App icon and splash are Flutter defaults; no store assets.
+10. **In-app updates are Android-only and arm64-only.** The checker reads the
+    public GitHub release feed, so a release must exist before it can offer an
+    update, and the downloaded asset is the arm64 APK. Installing it requires
+    the user to allow "install unknown apps" for NutriMind (the flow links to
+    that setting). Google Play restricts `REQUEST_INSTALL_PACKAGES`, so this
+    self-update path is intended for direct/Bazaar distribution, not Play.
+    Downloads are full APKs (~27 MB), not deltas.
 11. Charts were verified in widget tests and by review, not on a physical
     device at multiple densities.
 12. Large font scale and TalkBack labels were not audited. Semantic labels

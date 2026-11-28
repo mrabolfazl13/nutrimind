@@ -1,16 +1,71 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/providers.dart';
 import '../../app/router/app_router.dart';
+import '../../core/update/update_models.dart';
+import '../update/update_dialog.dart';
 
-class HomeShell extends ConsumerWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  static const Duration _checkInterval = Duration(hours: 24);
+  bool _updateDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoCheck());
+  }
+
+  /// A silent, best-effort daily check. Failures are ignored on purpose so the
+  /// offline-first experience never depends on the network.
+  Future<void> _maybeAutoCheck() async {
+    if (!Platform.isAndroid) return;
+    final preferences = ref.read(preferencesProvider);
+    if (!preferences.autoUpdateCheck) return;
+    final last = preferences.lastUpdateCheckMs;
+    if (last != null) {
+      final elapsed = DateTime.now()
+          .difference(DateTime.fromMillisecondsSinceEpoch(last));
+      if (elapsed < _checkInterval) return;
+    }
+
+    try {
+      final service = ref.read(updateServiceProvider);
+      final current = await service.currentVersion();
+      final release = await service.fetchLatestRelease();
+      await ref
+          .read(preferencesProvider.notifier)
+          .markUpdateChecked(DateTime.now());
+      if (release == null || compareVersions(release.version, current) <= 0) {
+        return;
+      }
+      if (!mounted || _updateDialogOpen) return;
+      _updateDialogOpen = true;
+      await showUpdateDialog(context, release: release);
+      _updateDialogOpen = false;
+    } catch (_) {
+      if (!mounted) return;
+      await ref
+          .read(preferencesProvider.notifier)
+          .markUpdateChecked(DateTime.now());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: shell,
