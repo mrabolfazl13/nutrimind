@@ -113,16 +113,32 @@ jobs:
           ./gradlew --version
 
       - name: Build release APK
-        run: flutter build apk --release --target-platform android-arm64
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          flutter build apk --release --target-platform android-arm64
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/NutriMind-$VERSION-arm64.apk"
+
+      - name: Build Cafe Bazaar APK
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          # Cafe Bazaar still serves plenty of 32-bit devices, so its APK is one
+          # universal build carrying both armeabi-v7a and arm64-v8a.
+          flutter build apk --release --target-platform android-arm,android-arm64
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/NutriMind-$VERSION-cafe-bazaar.apk"
 
       - name: Build release App Bundle
         run: flutter build appbundle --release --target-platform android-arm64
 
       - name: Collect artifacts
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
         run: |
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk "dist/NutriMind-${{ steps.version.outputs.value }}-arm64.apk"
-          cp build/app/outputs/bundle/release/app-release.aab "dist/NutriMind-${{ steps.version.outputs.value }}-arm64.aab"
+          cp build/app/outputs/bundle/release/app-release.aab "dist/NutriMind-$VERSION-arm64.aab"
+          cp docs/branding/store-icon-512.png "dist/NutriMind-store-icon-512.png"
           ls -lh dist
 
       - name: Upload build artifacts

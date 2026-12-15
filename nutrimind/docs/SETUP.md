@@ -156,8 +156,9 @@ manual run with the `release` input enabled).
 
 Pipeline: checkout → JDK 17 → Android SDK + NDK `28.2.13676358` → Flutter
 `3.47.2` → `flutter pub get` → `flutter analyze --no-pub` →
-`flutter test --no-pub` → signed APK + AAB (`android-arm64`) → artifact upload
-→ GitHub release with generated notes.
+`flutter test --no-pub` → signed APK + AAB (`android-arm64`) → signed Cafe
+Bazaar APK (`android-arm,android-arm64`) → artifact upload → GitHub release
+with generated notes.
 
 The workflow restores the release keystore from repository secrets:
 
@@ -171,6 +172,27 @@ The workflow restores the release keystore from repository secrets:
 If the secrets are missing, the build still succeeds but is debug-signed and
 the workflow prints a warning; it is not store-ready in that case. Never
 commit `android/key.properties` or the `.jks` file.
+
+## Cafe Bazaar build
+
+Each CI run attaches a separate upload-ready APK for Cafe Bazaar:
+
+- `NutriMind-<version>-cafe-bazaar.apk` — one universal APK carrying both
+  `armeabi-v7a` and `arm64-v8a`, signed with the same release keystore.
+  Bazaar has many 32-bit devices in circulation, so the arm64-only APK used by
+  the in-app updater is not enough on its own.
+- `NutriMind-store-icon-512.png` — the 512×512 store icon from
+  `docs/branding/store-icon-512.png`.
+
+The `-arm64.apk` asset name must stay intact: the in-app updater looks for a
+release asset ending in `-arm64.apk`, so the Cafe Bazaar build deliberately
+uses its own name and is never picked up as an update.
+
+To build it locally:
+
+```bash
+flutter build apk --release --target-platform android-arm,android-arm64
+```
 
 ## In-app updates
 
