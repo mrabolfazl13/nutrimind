@@ -36,7 +36,7 @@ class DiaryPage extends ConsumerWidget {
             .toSet() ??
         const <int>{};
     final measuresByFood = ref
-            .watch(portionsForFoodsProvider(dayFoodIds))
+            .watch(portionsForFoodsProvider(foodIdsKey(dayFoodIds)))
             .value ??
         const <int, List<PortionMeasure>>{};
 

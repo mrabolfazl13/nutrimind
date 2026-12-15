@@ -298,7 +298,7 @@ class _FoodResults extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ids = <int>{for (final Food food in foods) food.id};
     final measures =
-        ref.watch(portionsForFoodsProvider(ids)).value ??
+        ref.watch(portionsForFoodsProvider(foodIdsKey(ids))).value ??
             const <int, List<PortionMeasure>>{};
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(

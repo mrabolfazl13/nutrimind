@@ -238,14 +238,24 @@ final FutureProvider<List<Food>> recentFoodsProvider =
   return ref.watch(foodRepositoryProvider).recentFoods();
 });
 
-/// Measures for a set of foods, resolved in one query.
+/// Cache key for a batch of food ids.
 ///
-/// The key is a `Set<int>` because `FutureProvider.family` compares arguments
-/// by `==`: a list literal would rebuild the provider on every frame. A set is
-/// also exactly the semantics we want — "measures for these foods".
+/// `FutureProvider.family` compares its argument with `==`, and Dart's `Set`
+/// compares by identity, so passing the set itself would create a fresh
+/// provider — and a fresh query, and a fresh loading frame — on every rebuild,
+/// looping forever. A sorted, comma-joined string has the value equality the
+/// family needs.
+String foodIdsKey(Iterable<int> ids) =>
+    (ids.toSet().toList()..sort()).join(',');
+
+/// Measures for a set of foods, resolved in one query.
 final portionsForFoodsProvider = FutureProvider.autoDispose
-    .family<Map<int, List<PortionMeasure>>, Set<int>>(
-  (Ref ref, Set<int> foodIds) async {
+    .family<Map<int, List<PortionMeasure>>, String>(
+  (Ref ref, String key) async {
+    final foodIds = <int>{
+      for (final String part in key.split(','))
+        if (part.isNotEmpty) int.parse(part),
+    };
     final grouped =
         await ref.watch(foodRepositoryProvider).portionsForFoods(foodIds);
     return <int, List<PortionMeasure>>{
