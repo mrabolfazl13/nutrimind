@@ -156,7 +156,6 @@ class PortionPickerState extends ConsumerState<PortionPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final preferences = ref.watch(preferencesProvider);
     final colors = context.nutritionColors;
     final nutrients = _nutrients;
@@ -243,7 +242,10 @@ String _quantityText(double amount, Preferences preferences) {
   final text = amount == amount.roundToDouble()
       ? preferences.number(amount)
       : preferences.number(amount, decimals: 2).replaceAll(RegExp(r'0+$'), '');
-  return text.replaceAll('.', '٫').replaceAll('٫$', '');
+  // Swap the decimal separator, then drop it if nothing follows: "۲٠" → "۲".
+  return text
+      .replaceAll('.', '\u066B')
+      .replaceAll(RegExp('\u066B' r'$'), '');
 }
 
 class _FieldLabel extends StatelessWidget {

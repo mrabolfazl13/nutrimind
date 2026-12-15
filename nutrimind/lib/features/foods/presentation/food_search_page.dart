@@ -13,6 +13,7 @@ import '../../../app/ui/empty_state.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/nutrition/portions.dart';
 import '../../../core/utils/dates.dart';
+import '../../../core/utils/persian_text.dart';
 import '../../meals/meal_types.dart';
 import '../application/food_portions_provider.dart';
 import 'custom_food_sheet.dart';

@@ -243,9 +243,8 @@ final FutureProvider<List<Food>> recentFoodsProvider =
 /// The key is a `Set<int>` because `FutureProvider.family` compares arguments
 /// by `==`: a list literal would rebuild the provider on every frame. A set is
 /// also exactly the semantics we want — "measures for these foods".
-final AutoDisposeFutureProviderFamily<Map<int, List<PortionMeasure>>, Set<int>>
-    portionsForFoodsProvider = FutureProvider.autoDispose
-        .family<Map<int, List<PortionMeasure>>, Set<int>>(
+final portionsForFoodsProvider = FutureProvider.autoDispose
+    .family<Map<int, List<PortionMeasure>>, Set<int>>(
   (Ref ref, Set<int> foodIds) async {
     final grouped =
         await ref.watch(foodRepositoryProvider).portionsForFoods(foodIds);
