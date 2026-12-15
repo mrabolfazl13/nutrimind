@@ -152,20 +152,41 @@ class _CoachPageState extends ConsumerState<CoachPage> {
   Widget build(BuildContext context) {
     _ensureWelcome();
     final theme = Theme.of(context);
-    final preferences = ref.watch(preferencesProvider);
+    final scheme = theme.colorScheme;
+    final showSuggestions = _messages.length <= 2;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('مربی'),
         actions: <Widget>[
           Padding(
             padding: const EdgeInsetsDirectional.only(end: AppSpacing.md),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.offline_bolt_rounded,
-                    size: 16, color: theme.colorScheme.primary),
-                const SizedBox(width: 4),
-                Text('آفلاین', style: theme.textTheme.labelSmall),
-              ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: scheme.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    Icons.offline_bolt_rounded,
+                    size: 14,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'آفلاین',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -174,30 +195,6 @@ class _CoachPageState extends ConsumerState<CoachPage> {
         top: false,
         child: Column(
           children: <Widget>[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.xs,
-                AppSpacing.lg,
-                AppSpacing.sm,
-              ),
-              child: Row(
-                children: <Widget>[
-                  Icon(
-                    Icons.privacy_tip_outlined,
-                    size: 16,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'تحلیل‌ها از داده‌های همین دستگاه ساخته می‌شوند؛ چیزی ارسال نمی‌شود.',
-                      style: theme.textTheme.labelSmall,
-                    ),
-                  ),
-                ],
-              ),
-            ),
             Expanded(
               child: ListView.builder(
                 controller: _scroll,
@@ -205,24 +202,20 @@ class _CoachPageState extends ConsumerState<CoachPage> {
                   AppSpacing.lg,
                   AppSpacing.sm,
                   AppSpacing.lg,
-                  AppSpacing.lg,
+                  AppSpacing.md,
                 ),
                 itemCount: _messages.length + (_thinking ? 1 : 0),
                 itemBuilder: (BuildContext context, int index) {
                   if (index >= _messages.length) {
                     return const _TypingBubble();
                   }
-                  final message = _messages[index];
-                  return _Bubble(
-                    message: message,
-                    preferences: preferences,
-                  );
+                  return _Bubble(message: _messages[index]);
                 },
               ),
             ),
-            if (_messages.length <= 2)
+            if (showSuggestions)
               SizedBox(
-                height: 38,
+                height: 40,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
@@ -234,36 +227,45 @@ class _CoachPageState extends ConsumerState<CoachPage> {
                   itemBuilder: (BuildContext context, int index) {
                     return ActionChip(
                       label: Text(_suggestions[index]),
+                      side: BorderSide(
+                        color: scheme.outlineVariant.withValues(alpha: 0.5),
+                      ),
                       onPressed: () => _send(_suggestions[index]),
                     );
                   },
                 ),
               ),
+            const SizedBox(height: AppSpacing.sm),
+            _Composer(
+              controller: _controller,
+              enabled: !_thinking,
+              onSend: () => _send(_controller.text),
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                AppSpacing.sm,
+                AppSpacing.xs,
                 AppSpacing.lg,
-                AppSpacing.md,
+                AppSpacing.sm,
               ),
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: _send,
-                      decoration: const InputDecoration(
-                        hintText: 'سؤالت را بنویس…',
-                        prefixIcon: Icon(Icons.chat_bubble_outline_rounded),
-                      ),
-                    ),
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 12,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
-                  IconButton.filled(
-                    onPressed: _thinking ? null : () => _send(_controller.text),
-                    icon: const Icon(Icons.send_rounded),
-                    tooltip: 'ارسال',
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      'تحلیل‌ها از داده‌های همین دستگاه ساخته می‌شوند؛ چیزی ارسال نمی‌شود.',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ],
               ),
@@ -275,46 +277,141 @@ class _CoachPageState extends ConsumerState<CoachPage> {
   }
 }
 
-class _Bubble extends StatelessWidget {
-  const _Bubble({required this.message, required this.preferences});
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.enabled,
+    required this.onSend,
+  });
 
-  final _ChatMessage message;
-  final dynamic preferences;
+  final TextEditingController controller;
+  final bool enabled;
+  final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final isUser = message.fromUser;
-    return Align(
-      alignment:
-          isUser ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       child: Container(
-        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.82,
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          AppSpacing.lg,
+          2,
+          AppSpacing.xs + 2,
+          2,
         ),
         decoration: BoxDecoration(
-          color: isUser ? scheme.primary : scheme.surface,
-          borderRadius: BorderRadiusDirectional.only(
-            topStart: const Radius.circular(AppRadius.md),
-            topEnd: const Radius.circular(AppRadius.md),
-            bottomStart: Radius.circular(isUser ? AppRadius.sm : AppRadius.md),
-            bottomEnd: Radius.circular(isUser ? AppRadius.md : AppRadius.sm),
-          ),
-          border: isUser ? null : Border.all(color: scheme.outlineVariant),
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+          boxShadow: AppShadows.card(theme.brightness),
         ),
-        child: SelectableText(
-          message.text,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: isUser ? scheme.onPrimary : scheme.onSurface,
-            height: 1.7,
-          ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: TextField(
+                controller: controller,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => onSend(),
+                maxLines: 4,
+                minLines: 1,
+                decoration: InputDecoration(
+                  hintText: 'سؤالت را بنویس…',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            IconButton.filled(
+              onPressed: enabled ? onSend : null,
+              icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(40, 40),
+                padding: EdgeInsets.zero,
+              ),
+              tooltip: 'ارسال',
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.message});
+
+  final _ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.nutritionColors;
+    final isUser = message.fromUser;
+
+    final bubble = Container(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm + 1,
+      ),
+      decoration: BoxDecoration(
+        color: isUser ? scheme.primary : scheme.surface,
+        borderRadius: BorderRadiusDirectional.only(
+          topStart: const Radius.circular(AppRadius.lg),
+          topEnd: const Radius.circular(AppRadius.lg),
+          bottomStart: Radius.circular(isUser ? AppRadius.sm : 6),
+          bottomEnd: Radius.circular(isUser ? 6 : AppRadius.sm),
+        ),
+        boxShadow: isUser ? null : AppShadows.card(theme.brightness),
+      ),
+      child: SelectableText(
+        message.text,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: isUser ? scheme.onPrimary : scheme.onSurface,
+          height: 1.75,
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Row(
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.start : MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          if (!isUser) ...<Widget>[
+            bubble,
+            const SizedBox(width: AppSpacing.sm),
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: <Color>[colors.heroStart, colors.heroEnd],
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.auto_awesome_rounded,
+                size: 15,
+                color: Colors.white,
+              ),
+            ),
+          ] else
+            bubble,
+        ],
       ),
     );
   }
@@ -326,29 +423,51 @@ class _TypingBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-        ),
-        child: SizedBox(
-          width: 34,
-          height: 12,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: List<Widget>.generate(3, (int index) {
-              return _Dot(delayMs: index * 160);
-            }),
+    final colors = context.nutritionColors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: AppSpacing.md,
+            ),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              boxShadow: AppShadows.card(theme.brightness),
+            ),
+            child: SizedBox(
+              width: 34,
+              height: 12,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: List<Widget>.generate(3, (int index) {
+                  return _Dot(delayMs: index * 160);
+                }),
+              ),
+            ),
           ),
-        ),
+          const SizedBox(width: AppSpacing.sm),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: <Color>[colors.heroStart, colors.heroEnd],
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.auto_awesome_rounded,
+              size: 15,
+              color: Colors.white,
+            ),
+          ),
+        ],
       ),
     );
   }

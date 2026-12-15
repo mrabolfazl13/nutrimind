@@ -10,7 +10,9 @@ import '../../../core/nutrition/weight_trend.dart';
 
 /// Weight chart with a moving-average line and raw weigh-in dots.
 ///
-/// Single measurements fluctuate; the smoothed line is the signal.
+/// Single measurements fluctuate; the smoothed line is the signal, so the raw
+/// dots are deliberately quiet (small, hollow) while the average is drawn
+/// heavier.
 class WeightChart extends StatelessWidget {
   const WeightChart({
     super.key,
@@ -31,10 +33,13 @@ class WeightChart extends StatelessWidget {
       return SizedBox(
         height: height,
         child: Center(
-          child: Text(
-            trend.note,
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            child: Text(
+              trend.note,
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       );
@@ -50,10 +55,11 @@ class WeightChart extends StatelessWidget {
             painter: _WeightChartPainter(
               trend: trend,
               progress: progress,
-              lineColor: colors.calories,
-              averageColor: scheme.secondary,
-              gridColor: scheme.outlineVariant,
-              textColor: scheme.onSurface.withValues(alpha: 0.55),
+              lineColor: scheme.primary,
+              averageColor: colors.protein,
+              gridColor: scheme.outlineVariant.withValues(alpha: 0.5),
+              textColor: scheme.onSurface.withValues(alpha: 0.5),
+              dotFill: scheme.surface,
               format: preferences,
             ),
           );
@@ -71,6 +77,7 @@ class _WeightChartPainter extends CustomPainter {
     required this.averageColor,
     required this.gridColor,
     required this.textColor,
+    required this.dotFill,
     required this.format,
   });
 
@@ -80,6 +87,7 @@ class _WeightChartPainter extends CustomPainter {
   final Color averageColor;
   final Color gridColor;
   final Color textColor;
+  final Color dotFill;
   final Preferences format;
 
   static const double _leftPad = 40;
@@ -89,6 +97,7 @@ class _WeightChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final series = trend.series;
+    if (series.isEmpty) return;
     final weights = <double>[
       ...series.map((WeightTrendPoint p) => p.weightKg),
       ...series.map((WeightTrendPoint p) => p.movingAverageKg),
@@ -107,7 +116,9 @@ class _WeightChartPainter extends CustomPainter {
     final chartHeight = size.height - _topPad - _bottomPad;
 
     double dx(int index) => _leftPad +
-        (series.length == 1 ? chartWidth / 2 : chartWidth * index / (series.length - 1));
+        (series.length == 1
+            ? chartWidth / 2
+            : chartWidth * index / (series.length - 1));
     double dy(double weight) =>
         _topPad + chartHeight - ((weight - minW) / (maxW - minW)) * chartHeight;
 
@@ -165,8 +176,8 @@ class _WeightChartPainter extends CustomPainter {
         Offset(0, _topPad),
         Offset(0, size.height - _bottomPad),
         <Color>[
-          lineColor.withValues(alpha: 0.22),
-          lineColor.withValues(alpha: 0.01),
+          lineColor.withValues(alpha: 0.20),
+          lineColor.withValues(alpha: 0.00),
         ],
       );
     canvas.save();
@@ -184,7 +195,7 @@ class _WeightChartPainter extends CustomPainter {
     final linePaint = Paint()
       ..color = lineColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.4
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(actualPath, linePaint);
@@ -201,16 +212,22 @@ class _WeightChartPainter extends CustomPainter {
     final avgPaint = Paint()
       ..color = averageColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(avgPath, avgPaint);
 
-    final dotPaint = Paint()..color = lineColor;
-    final dotBorder = Paint()..color = Colors.white;
+    // Hollow dots: the average line carries the message, the raw weigh-ins
+    // only need to be locatable.
+    final dotRing = Paint()
+      ..color = lineColor.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final dotCore = Paint()..color = dotFill;
     for (var i = 0; i < series.length; i++) {
       final point = Offset(dx(i), dy(series[i].weightKg));
-      canvas.drawCircle(point, 3, dotPaint);
-      canvas.drawCircle(point, 1.2, dotBorder);
+      canvas.drawCircle(point, 3, dotCore);
+      canvas.drawCircle(point, 3, dotRing);
     }
     canvas.restore();
 
@@ -230,5 +247,7 @@ class _WeightChartPainter extends CustomPainter {
   bool shouldRepaint(_WeightChartPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.trend != trend ||
-      oldDelegate.lineColor != lineColor;
+      oldDelegate.lineColor != lineColor ||
+      oldDelegate.averageColor != averageColor ||
+      oldDelegate.dotFill != dotFill;
 }

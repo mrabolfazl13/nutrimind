@@ -170,23 +170,35 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
         child: Column(
           children: <Widget>[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(
-                    begin: 0,
-                    end: (_step + 1) / _pageCount,
-                  ),
-                  duration: const Duration(milliseconds: 320),
-                  builder: (BuildContext context, double value, Widget? _) {
-                    return LinearProgressIndicator(
-                      value: value,
-                      minHeight: 4,
-                      backgroundColor: theme.colorScheme.outlineVariant,
-                    );
-                  },
-                ),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.xs,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: <Widget>[
+                  for (var i = 0; i < _pageCount; i++)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          start: i == 0 ? 0 : AppSpacing.xs,
+                        ),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 260),
+                          curve: Curves.easeOut,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: i <= _step
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.primary
+                                    .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
             Expanded(
@@ -243,16 +255,27 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: FilledButton(
-                onPressed: _saving ? null : _next,
-                child: _saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.4),
-                      )
-                    : Text(isLast ? 'ساخت برنامه من' : 'ادامه'),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _saving ? null : _next,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        )
+                      : Text(isLast ? 'ساخت برنامه من' : 'ادامه'),
+                ),
               ),
             ),
           ],
@@ -279,14 +302,20 @@ class _StepShell extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.lg,
-        AppSpacing.xl,
+        AppSpacing.lg,
         AppSpacing.lg,
         AppSpacing.xl,
       ),
       children: <Widget>[
         Text(title, style: theme.textTheme.headlineMedium),
         const SizedBox(height: AppSpacing.sm),
-        Text(subtitle, style: theme.textTheme.bodyMedium),
+        Text(
+          subtitle,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            height: 1.7,
+          ),
+        ),
         const SizedBox(height: AppSpacing.xl),
         child,
       ],
@@ -303,19 +332,32 @@ class _WelcomeStep extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.xl,
+      ),
       children: <Widget>[
-        const SizedBox(height: AppSpacing.lg),
         HeroCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(Icons.eco_rounded, size: 34),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: const Icon(Icons.eco_rounded, size: 24),
+              ),
               const SizedBox(height: AppSpacing.lg),
               Text(
-                'تغذیه‌ات را بشناس، نه فقط کالری‌ها را.',
+                'تغذیه‌ات را بشناس،\nنه فقط کالری‌ها را.',
                 style: theme.textTheme.headlineMedium?.copyWith(
                   color: Colors.white,
+                  height: 1.35,
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
@@ -323,6 +365,7 @@ class _WelcomeStep extends StatelessWidget {
                 'نوتری‌مایند یک همراه آفلاین و حریم‌خصوصی‌محور است: برنامه‌ات روی همین گوشی ساخته می‌شود، داده‌هایت جایی آپلود نمی‌شود و بدون اینترنت کار می‌کند.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: Colors.white.withValues(alpha: 0.86),
+                  height: 1.8,
                 ),
               ),
             ],
@@ -349,10 +392,13 @@ class _WelcomeStep extends StatelessWidget {
           title: 'ایمن',
           body: 'کف و سقف کالری، هشدار برای سن کم و بارداری، و بدون وعده معجزه.',
         ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          'این برنامه ابزار آموزشی است و جای مشاوره پزشک یا متخصص تغذیه را نمی‌گیرد.',
-          style: theme.textTheme.bodySmall,
+        const SizedBox(height: AppSpacing.sm),
+        SoftPanel(
+          color: theme.colorScheme.onSurfaceVariant,
+          child: Text(
+            'این برنامه ابزار آموزشی است و جای مشاوره پزشک یا متخصص تغذیه را نمی‌گیرد.',
+            style: theme.textTheme.bodySmall,
+          ),
         ),
       ],
     );
@@ -373,32 +419,32 @@ class _FeatureRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Container(
-            width: 42,
-            height: 42,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
+              color: scheme.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(AppRadius.sm),
             ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: theme.colorScheme.onPrimaryContainer,
-            ),
+            child: Icon(icon, size: 19, color: scheme.primary),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(title, style: theme.textTheme.titleMedium),
+                Text(title, style: theme.textTheme.titleSmall),
                 const SizedBox(height: 2),
-                Text(body, style: theme.textTheme.bodySmall),
+                Text(
+                  body,
+                  style: theme.textTheme.bodySmall?.copyWith(height: 1.65),
+                ),
               ],
             ),
           ),
@@ -548,23 +594,23 @@ class _BodyStep extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'چرا هدف مهم است؟',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'برنامه بر اساس اختلاف وزن فعلی و هدف، کسری یا مازاد کالری را تنظیم می‌کند. اگر هدف غیرواقعی باشد، برنامه آن را تعدیل و به تو اطلاع می‌دهد.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
-              ),
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'چرا هدف مهم است؟',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'برنامه بر اساس اختلاف وزن فعلی و هدف، کسری یا مازاد کالری را تنظیم می‌کند. اگر هدف غیرواقعی باشد، برنامه آن را تعدیل و به تو اطلاع می‌دهد.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        height: 1.7,
+                      ),
+                ),
+              ],
             ),
           ),
         ],
@@ -725,34 +771,38 @@ class _ReviewStep extends StatelessWidget {
           ),
           if (evaluation.safetyFlags.isNotEmpty) ...<Widget>[
             const SizedBox(height: AppSpacing.lg),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Row(
-                      children: <Widget>[
-                        Icon(
-                          Icons.health_and_safety_outlined,
-                          color: theme.colorScheme.secondary,
+            AppCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.health_and_safety_outlined,
+                        size: 18,
+                        color: theme.colorScheme.secondary,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        'نکات ایمنی',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  ...evaluation.safetyFlags.map((SafetyFlag flag) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                      child: Text(
+                        '• ' + flag.message,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          height: 1.7,
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text('نکات ایمنی', style: theme.textTheme.titleMedium),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    ...evaluation.safetyFlags.map((SafetyFlag flag) {
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                        child: Text(
-                          '• ' + flag.message,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      );
-                    }),
-                  ],
-                ),
+                      ),
+                    );
+                  }),
+                ],
               ),
             ),
           ],
@@ -834,7 +884,14 @@ class _FieldLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: Theme.of(context).textTheme.labelLarge);
+    final theme = Theme.of(context);
+    return Text(
+      text,
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    );
   }
 }
 
@@ -851,17 +908,30 @@ class _ChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      showCheckmark: false,
-      selectedColor: Theme.of(context).colorScheme.primaryContainer,
-      labelStyle: TextStyle(
-        color: selected
-            ? Theme.of(context).colorScheme.onPrimaryContainer
-            : Theme.of(context).colorScheme.onSurface,
-        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md + 2,
+          vertical: AppSpacing.sm + 2,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primary
+              : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        child: Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
       ),
     );
   }
@@ -882,48 +952,63 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: InkWell(
-        onTap: onTap,
+      child: Material(
+        color: selected ? scheme.primary.withValues(alpha: 0.08) : scheme.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: selected ? scheme.primary : scheme.outlineVariant,
-              width: selected ? 1.6 : 1,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: selected
+                    ? scheme.primary
+                    : scheme.outlineVariant.withValues(alpha: 0.6),
+                width: selected ? 1.6 : 1,
+              ),
             ),
-            color: selected
-                ? scheme.primaryContainer.withValues(alpha: 0.35)
-                : null,
-          ),
-          child: Row(
-            children: <Widget>[
-              Icon(
-                selected
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                size: 20,
-                color: selected ? scheme.primary : scheme.outline,
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(title, style: Theme.of(context).textTheme.titleMedium),
-                    if (subtitle.isNotEmpty)
-                      Text(
-                        subtitle,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                  ],
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  selected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 20,
+                  color: selected ? scheme.primary : scheme.outline,
                 ),
-              ),
-            ],
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        title,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: selected ? scheme.primary : null,
+                        ),
+                      ),
+                      if (subtitle.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            subtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              height: 1.6,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

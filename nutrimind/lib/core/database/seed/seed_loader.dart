@@ -12,13 +12,40 @@ import '../../utils/persian_text.dart';
 /// the bundled one inserts only the missing foods (matched by Persian name)
 /// and their missing portions, so existing user data is preserved. Inserts
 /// are batched because the seed ships thousands of foods and portions.
+///
+/// Portions come from two sources and both are kept:
+///   * `foods.json` -> the curated default portion per food,
+///   * `portions.json` -> the food's own full unit table ("لیوان", "عدد",
+///     "قاشق غذاخوری"…), so a food is never only loggable in grams.
 class SeedLoader {
   SeedLoader(this._db);
 
   final AppDatabase _db;
   static const String _seedKey = 'seed_version';
-  static const int seedVersion = 4;
+  static const int seedVersion = 5;
   static const int _batchSize = 800;
+
+  /// `nameFa -> household measures` normalised by `tool/build_portions.py`.
+  ///
+  /// Returns labels and weights only: `kind` is derived from the label by
+  /// [PortionKind.fromLabel], so the bundled file stays compact and there is
+  /// exactly one classifier in the app.
+  static Future<Map<String, List<({String label, double grams})>>>
+      loadMeasuredPortions() async {
+    final raw = await rootBundle.loadString('assets/seed_data/portions.json');
+    final decoded = json.decode(raw) as Map<String, dynamic>;
+    final table = decoded['portions'] as Map<String, dynamic>;
+    return <String, List<({String label, double grams})>>{
+      for (final MapEntry<String, dynamic> entry in table.entries)
+        entry.key: <({String label, double grams})>[
+          for (final dynamic item in entry.value as List<dynamic>)
+            (
+              label: (item as Map<String, dynamic>)['label'] as String,
+              grams: (item['grams'] as num).toDouble(),
+            ),
+        ],
+    };
+  }
 
   Future<void> ensureSeeded() async {
     final stored = await _readStoredVersion();
@@ -27,6 +54,7 @@ class SeedLoader {
     final raw = await rootBundle.loadString('assets/seed_data/foods.json');
     final decoded = json.decode(raw) as Map<String, dynamic>;
     final foods = (decoded['foods'] as List<dynamic>).cast<Map<String, dynamic>>();
+    final measured = await loadMeasuredPortions();
 
     final existing = await _db.select(_db.foods).get();
     final idsByName = <String, int>{
@@ -96,7 +124,7 @@ class SeedLoader {
         final declared = (food['portions'] as List<dynamic>?)
                 ?.cast<Map<String, dynamic>>() ??
             const <Map<String, dynamic>>[];
-        final portions = declared.isEmpty
+        final curated = declared.isEmpty
             ? <Map<String, dynamic>>[
                 <String, dynamic>{
                   'label': defaultLabel ?? 'یک پیمانه',
@@ -104,15 +132,31 @@ class SeedLoader {
                 },
               ]
             : declared;
-        for (final portion in portions) {
-          final label = portion['label'] as String;
+
+        // The curated default goes in first so it is the one flagged
+        // `is_default`; the food's own unit table fills in everything else.
+        final candidates = <({String label, double grams, bool curated})>[
+          for (final portion in curated)
+            (
+              label: portion['label'] as String,
+              grams: (portion['grams'] as num).toDouble(),
+              curated: true,
+            ),
+          for (final unit
+              in measured[food['nameFa'] as String] ?? const <({String label, double grams})>[])
+            (label: unit.label, grams: unit.grams, curated: false),
+        ];
+
+        for (final candidate in candidates) {
+          final label = candidate.label;
           if (labels.contains(label)) continue;
-          final isDefault = !hasDefault && label == defaultLabel;
+          final isDefault =
+              !hasDefault && candidate.curated && label == defaultLabel;
           newPortions.add(
             FoodPortionsCompanion.insert(
               foodId: foodId,
               label: label,
-              grams: (portion['grams'] as num).toDouble(),
+              grams: candidate.grams,
               isDefault: Value(isDefault),
             ),
           );

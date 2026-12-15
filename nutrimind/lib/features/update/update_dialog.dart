@@ -162,7 +162,19 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       child: AlertDialog(
         title: Row(
           children: <Widget>[
-            Icon(Icons.system_update_rounded, color: theme.colorScheme.primary),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(
+                Icons.system_update_rounded,
+                size: 18,
+                color: theme.colorScheme.primary,
+              ),
+            ),
             const SizedBox(width: AppSpacing.sm),
             const Expanded(child: Text('به‌روزرسانی برنامه')),
           ],
@@ -174,23 +186,41 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  'نسخهٔ فعلی: ' + _currentVersion,
-                  style: theme.textTheme.bodyMedium,
+                Row(
+                  children: <Widget>[
+                    Text(
+                      'نسخهٔ فعلی ' + _currentVersion,
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: AppSpacing.sm),
+                const SizedBox(height: AppSpacing.md),
                 ..._body(context, theme, prefs, release),
                 const SizedBox(height: AppSpacing.md),
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  value: prefs.autoUpdateCheck,
-                  title: const Text('بررسی خودکار به‌روزرسانی'),
-                  subtitle: const Text(
-                    'روزی یک‌بار هنگام باز شدن برنامه، بی‌سروصدا بررسی می‌شود.',
-                  ),
-                  onChanged: (bool value) => ref
-                      .read(preferencesProvider.notifier)
-                      .setAutoUpdateCheck(value),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'بررسی خودکار به‌روزرسانی',
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                          Text(
+                            'روزی یک‌بار هنگام باز شدن برنامه، بی‌سروصدا بررسی می‌شود.',
+                            style: theme.textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: prefs.autoUpdateCheck,
+                      onChanged: (bool value) => ref
+                          .read(preferencesProvider.notifier)
+                          .setAutoUpdateCheck(value),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -245,13 +275,14 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
               constraints: const BoxConstraints(maxHeight: 180),
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
+                color: theme.colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(AppRadius.md),
               ),
               child: SingleChildScrollView(
                 child: Text(
                   cleanReleaseNotes(release.notes),
-                  style: theme.textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall?.copyWith(height: 1.7),
                 ),
               ),
             ),
@@ -264,13 +295,23 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
             'در حال دانلود نسخهٔ ' + (release?.version ?? '') + '…',
             style: theme.textTheme.bodyMedium,
           ),
+          const SizedBox(height: AppSpacing.md),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: LinearProgressIndicator(
+              value: _progress,
+              minHeight: 8,
+              backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.14),
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm),
-          LinearProgressIndicator(value: _progress),
-          const SizedBox(height: AppSpacing.xs),
           Text(
             prefs.percent(percent),
             textAlign: TextAlign.center,
-            style: theme.textTheme.labelLarge,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ];
       case _UpdateStage.ready:

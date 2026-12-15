@@ -18,9 +18,15 @@
   extended tier: 10,873 Fig Fit records (CC BY-NC-SA 4.0) filtered for
   plausible energy/macros. Detailed provenance and filters in
   `docs/DATA_CURATION.md`.
+- Every food now carries its **own household measures**: 47,642 units over
+  15,784 names in `assets/seed_data/portions.json`, generated from
+  `food_units.csv` by `tool/build_portions.py`. Calories are computed from
+  the food's own measure ("یک کف دست", "یک پیمانه", "یک عدد") instead of
+  asking for grams — see `docs/database/MIGRATIONS.md` for the payload shape.
 - Seed loader v4: bulk batched inserts inside one transaction, portion rows
   with defaults, idempotent upgrades that add only missing foods/portions by
-  Persian name and preserve user data.
+  Persian name and preserve user data. Seed version now **5** (measured
+  portions merged in).
 - New `other` (سایر غذاها) category for records the classifier cannot place.
 
 ### Core
@@ -42,21 +48,34 @@
   local keystore.
 
 ### UI
-- Onboarding: 5 steps, validation, live target preview, safety notes.
-- Dashboard: caloric ring, macros, water, weight trend, six meal rows,
-  coach insight, pull-to-refresh.
-- Diary: Jalali week strip, per-meal cards, add/edit/delete, sticky totals.
-- Search: debounced normalized search, category chips, favourites, detail
-  sheet with meal choice, portion presets and slider.
+- Design system pass: one teal palette (`#0F766E` light / `#5ADCC4` dark),
+  borderless cards on a soft shadow instead of outlined boxes, `AppRadius.xl`
+  hero surfaces, `heroStart`/`heroEnd` gradient tokens, fade-forwards page
+  transitions, floating rounded navigation bar with `extendBody`.
+- Portion picker (`portion_sheet.dart`) replaces the gram-only sheet: unit
+  chips with weight subtitles, per-kind ±step (1 for pieces, 0.5 for cups), a
+  slider, and a gram escape hatch. The diary reconstructs the logged unit from
+  stored grams with `bestMeasureFor`, so no entry has to persist a unit id.
+- Onboarding: 5 steps, segmented step indicator, validation, live target
+  preview, safety notes.
+- Dashboard: centred ring hero with three stat dividers, macro tiles, compact
+  water/weight cards, gradient insight card.
+- Diary: Jalali week strip, per-meal cards with "۲ کف دست · ۶۰ گرم" portion
+  lines, add/edit/delete through the portion picker.
+- Search: debounced normalized search, batched portion loading (one query per
+  result page, not per row), category chips, favourites, meal choice first in
+  the detail sheet.
 - Custom food sheet: name/category/macros/fiber/default portion, Persian or
   Latin digits, macro-vs-energy warning, local-only labelling; custom foods
   can be deleted from the detail sheet with a cascade confirmation dialog.
-- Progress: animated custom-painted weight chart with moving average, range
-  selector, adherence report, weigh-in dialog, log list.
-- Coach: local chat, suggestion chips, typing indicator, privacy banner.
-- Settings: theme, digits, profile editing, AI consent sheet, JSON
-  backup/restore, CSV export of all diary rows (RFC 4180, UTF-8 BOM, saved to
-  app documents), wipe, formula explanation, in-app update sheet, licenses.
+- Progress: gradient summary hero with goal-progress bar, pill range picker,
+  chart legend, animated moving-average chart, adherence card with tinted
+  notes, tile-based weigh-in list.
+- Coach: local chat with an assistant avatar, pill composer, suggestion chips,
+  typing indicator, footer privacy note.
+- Settings: gradient identity card with live targets, pill theme selector,
+  icon-led rows, tile-based data/privacy block.
+- Update sheet: icon title, rounded progress bar, tinted release-notes panel.
 
 ### In-app updates
 - Daily silent check against the public GitHub release feed (once per 24h,

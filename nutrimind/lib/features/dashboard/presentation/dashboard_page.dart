@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/formatting.dart';
+import '../../../app/preferences.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/ui/app_card.dart';
@@ -55,6 +56,7 @@ class _DashboardBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(selectedDayProvider);
+    final preferences = ref.watch(preferencesProvider);
     final consumed =
         ref.watch(diaryTotalsProvider(today)).value ?? Nutrients.zero;
     final water = ref.watch(waterProvider(today)).value ?? 0;
@@ -104,11 +106,12 @@ class _DashboardBody extends ConsumerWidget {
           AppSpacing.huge,
         ),
         children: <Widget>[
-          _Header(profile: profile),
+          _Header(profile: profile, preferences: preferences),
           const SizedBox(height: AppSpacing.xl),
           _CalorieHero(
             targets: targets,
             consumed: consumed,
+            preferences: preferences,
             onAdd: () => openFoodSearch(
               context,
               mealCode: MealType.current().code,
@@ -116,20 +119,18 @@ class _DashboardBody extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          _MacroCard(targets: targets, consumed: consumed),
+          _MacroRow(targets: targets, consumed: consumed, preferences: preferences),
           const SizedBox(height: AppSpacing.lg),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Expanded(
                 child: _WaterCard(
                   waterMl: water,
                   targetMl: targets.waterMl,
+                  preferences: preferences,
                   onAdd: () async {
                     await ref.read(waterRepositoryProvider).add(today, 250);
-                  },
-                  onReset: () async {
-                    await ref.read(waterRepositoryProvider).resetDay(today);
                   },
                 ),
               ),
@@ -138,6 +139,10 @@ class _DashboardBody extends ConsumerWidget {
                 child: _WeightCard(
                   weightKg: weights.isEmpty ? null : weights.first.weightKg,
                   targetKg: profile.targetWeightKg,
+                  preview: preferences.number(
+                    weights.isEmpty ? 0 : weights.first.weightKg,
+                    decimals: 0,
+                  ),
                   weeklyChangeKg:
                       trend.sufficientData ? trend.weeklyRateKg : null,
                   onOpen: () => context.go('/progress'),
@@ -156,6 +161,7 @@ class _DashboardBody extends ConsumerWidget {
             return _MealRow(
               meal: meal,
               entries: items,
+              preferences: preferences,
               onAdd: () => openFoodSearch(
                 context,
                 mealCode: meal.code,
@@ -164,7 +170,10 @@ class _DashboardBody extends ConsumerWidget {
             );
           }),
           const SizedBox(height: AppSpacing.lg),
-          _InsightCard(message: coach.message, hasMedical: profile.hasMedicalCondition),
+          _InsightCard(
+            message: coach.message,
+            hasMedical: profile.hasMedicalCondition,
+          ),
         ],
       ),
     );
@@ -172,14 +181,15 @@ class _DashboardBody extends ConsumerWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.profile});
+  const _Header({required this.profile, required this.preferences});
 
   final Profile profile;
+  final Preferences preferences;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final preferences = ref.watch(preferencesProvider);
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
         ? 'صبح بخیر'
@@ -198,6 +208,8 @@ class _Header extends ConsumerWidget {
               Text(
                 name.isEmpty ? greeting : greeting + '، ' + name,
                 style: theme.textTheme.headlineMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 2),
               Text(
@@ -207,18 +219,28 @@ class _Header extends ConsumerWidget {
             ],
           ),
         ),
-        Container(
-          width: 46,
-          height: 46,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            name.isEmpty ? 'ن' : name.substring(0, 1),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: theme.colorScheme.onPrimaryContainer,
+        const SizedBox(width: AppSpacing.md),
+        Material(
+          color: scheme.surface,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => context.go('/settings'),
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Text(
+                name.isEmpty ? 'ن' : name.substring(0, 1),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
           ),
         ),
@@ -231,11 +253,13 @@ class _CalorieHero extends StatelessWidget {
   const _CalorieHero({
     required this.targets,
     required this.consumed,
+    required this.preferences,
     required this.onAdd,
   });
 
   final NutritionTargets targets;
   final Nutrients consumed;
+  final Preferences preferences;
   final VoidCallback onAdd;
 
   @override
@@ -245,6 +269,10 @@ class _CalorieHero extends StatelessWidget {
     final progress = targets.calories <= 0
         ? 0.0
         : (consumed.calories / targets.calories).clamp(0.0, 1.0);
+    final percent = targets.calories <= 0
+        ? 0
+        : (consumed.calories / targets.calories * 100).round();
+
     return HeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,18 +282,18 @@ class _CalorieHero extends StatelessWidget {
               Expanded(
                 child: Text(
                   'امروز',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.8),
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.82),
                   ),
                 ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
-                  vertical: 4,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.14),
+                  color: Colors.white.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
@@ -277,81 +305,51 @@ class _CalorieHero extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: AppSpacing.xl),
+          Center(
+            child: NutritionRing(
+              value: progress,
+              size: 176,
+              strokeWidth: 13,
+              colors: const <Color>[Color(0xFFFFFFFF), Color(0xFF9BE7D6)],
+              trackColor: Colors.white.withValues(alpha: 0.16),
+              semanticLabel:
+                  '${consumed.calories.round()} از ${targets.calories.round()} کیلوکالری',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    remaining.abs().round().toString(),
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    remaining >= 0 ? 'باقی‌مانده' : 'بیش از هدف',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.78),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              NutritionRing(
-                value: progress,
-                size: 132,
-                strokeWidth: 12,
-                colors: const <Color>[
-                  Color(0xFFFFFFFF),
-                  Color(0xFF9BE7D6),
-                ],
-                trackColor: Colors.white.withValues(alpha: 0.18),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      remaining.abs().round().toString(),
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      remaining >= 0 ? 'باقیمانده' : 'بیش از هدف',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ],
-                ),
+              _HeroStat(
+                value: consumed.calories.round().toString(),
+                label: 'خورده‌شده',
               ),
-              const SizedBox(width: AppSpacing.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      consumed.calories.round().toString() +
-                          ' / ' +
-                          targets.calories.round().toString(),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      'کیلوکالری مصرف‌شده',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.7),
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    _HeroLine(
-                      label: 'پروتئین',
-                      value: consumed.proteinG.round().toString() +
-                          ' / ' +
-                          targets.proteinG.round().toString() +
-                          ' گ',
-                    ),
-                    _HeroLine(
-                      label: 'کربوهیدرات',
-                      value: consumed.carbsG.round().toString() +
-                          ' / ' +
-                          targets.carbsG.round().toString() +
-                          ' گ',
-                    ),
-                    _HeroLine(
-                      label: 'چربی',
-                      value: consumed.fatG.round().toString() +
-                          ' / ' +
-                          targets.fatG.round().toString() +
-                          ' گ',
-                    ),
-                  ],
-                ),
+              _HeroDivider(),
+              _HeroStat(
+                value: targets.calories.round().toString(),
+                label: 'هدف',
               ),
+              _HeroDivider(),
+              _HeroStat(value: percent.toString() + '٪', label: 'پیشرفت'),
             ],
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -362,7 +360,7 @@ class _CalorieHero extends StatelessWidget {
               style: FilledButton.styleFrom(
                 backgroundColor: Colors.white,
                 foregroundColor: theme.colorScheme.primary,
-                minimumSize: const Size.fromHeight(46),
+                minimumSize: const Size.fromHeight(50),
               ),
               icon: const Icon(Icons.add_rounded, size: 20),
               label: const Text('ثبت غذا'),
@@ -374,96 +372,181 @@ class _CalorieHero extends StatelessWidget {
   }
 }
 
-class _HeroLine extends StatelessWidget {
-  const _HeroLine({required this.label, required this.value});
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.value, required this.label});
 
-  final String label;
   final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.white.withValues(alpha: 0.72),
-              ),
-            ),
+    return Column(
+      children: <Widget>[
+        Text(
+          value,
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
           ),
-          Text(
-            value,
-            style: theme.textTheme.labelMedium?.copyWith(color: Colors.white),
+        ),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: Colors.white.withValues(alpha: 0.68),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-class _MacroCard extends StatelessWidget {
-  const _MacroCard({required this.targets, required this.consumed});
+class _HeroDivider extends StatelessWidget {
+  const _HeroDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 1,
+      height: 26,
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      color: Colors.white.withValues(alpha: 0.18),
+    );
+  }
+}
+
+/// Three macro tiles instead of a list of bars: one glance, one number each.
+class _MacroRow extends StatelessWidget {
+  const _MacroRow({
+    required this.targets,
+    required this.consumed,
+    required this.preferences,
+  });
 
   final NutritionTargets targets;
   final Nutrients consumed;
+  final Preferences preferences;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.nutritionColors;
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          MacroBar(
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: _MacroTile(
             label: 'پروتئین',
-            valueText: consumed.proteinG.round().toString() +
-                ' از ' +
-                targets.proteinG.round().toString() +
-                ' گرم',
-            progress: targets.proteinG == 0
-                ? 0
-                : consumed.proteinG / targets.proteinG,
+            consumed: consumed.proteinG,
+            target: targets.proteinG,
             color: colors.protein,
+            preferences: preferences,
           ),
-          const SizedBox(height: AppSpacing.md),
-          MacroBar(
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _MacroTile(
             label: 'کربوهیدرات',
-            valueText: consumed.carbsG.round().toString() +
-                ' از ' +
-                targets.carbsG.round().toString() +
-                ' گرم',
-            progress: targets.carbsG == 0
-                ? 0
-                : consumed.carbsG / targets.carbsG,
+            consumed: consumed.carbsG,
+            target: targets.carbsG,
             color: colors.carbs,
+            preferences: preferences,
           ),
-          const SizedBox(height: AppSpacing.md),
-          MacroBar(
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _MacroTile(
             label: 'چربی',
-            valueText: consumed.fatG.round().toString() +
-                ' از ' +
-                targets.fatG.round().toString() +
-                ' گرم',
-            progress:
-                targets.fatG == 0 ? 0 : consumed.fatG / targets.fatG,
+            consumed: consumed.fatG,
+            target: targets.fatG,
             color: colors.fat,
+            preferences: preferences,
           ),
-          const SizedBox(height: AppSpacing.md),
-          MacroBar(
-            label: 'فیبر',
-            valueText: consumed.fiberG.round().toString() +
-                ' از ' +
-                targets.fiberG.round().toString() +
-                ' گرم',
-            progress: targets.fiberG == 0
-                ? 0
-                : consumed.fiberG / targets.fiberG,
-            color: colors.fiber,
-            compact: true,
+        ),
+      ],
+    );
+  }
+}
+
+class _MacroTile extends StatelessWidget {
+  const _MacroTile({
+    required this.label,
+    required this.consumed,
+    required this.target,
+    required this.color,
+    required this.preferences,
+  });
+
+  final String label;
+  final double consumed;
+  final double target;
+  final Color color;
+  final Preferences preferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final progress = target <= 0 ? 0.0 : (consumed / target).clamp(0.0, 1.0);
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  label,
+                  style: theme.textTheme.labelSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Text(
+                preferences.number(consumed.round()),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                ' / ' + preferences.number(target.round()),
+                style: theme.textTheme.labelSmall,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: progress),
+              duration: const Duration(milliseconds: 750),
+              curve: Curves.easeOutCubic,
+              builder: (BuildContext context, double value, Widget? _) {
+                return LinearProgressIndicator(
+                  value: value,
+                  minHeight: 5,
+                  backgroundColor: color.withValues(alpha: 0.14),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -475,14 +558,14 @@ class _WaterCard extends StatelessWidget {
   const _WaterCard({
     required this.waterMl,
     required this.targetMl,
+    required this.preferences,
     required this.onAdd,
-    required this.onReset,
   });
 
   final int waterMl;
   final int targetMl;
+  final Preferences preferences;
   final Future<void> Function() onAdd;
-  final Future<void> Function() onReset;
 
   @override
   Widget build(BuildContext context) {
@@ -494,22 +577,15 @@ class _WaterCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.water_drop_rounded, size: 18, color: colors.water),
-              const SizedBox(width: 6),
-              Text('آب', style: theme.textTheme.labelLarge),
-              const Spacer(),
-              Text(
-                (progress * 100).round().toString() + '٪',
-                style: theme.textTheme.labelSmall,
-              ),
-            ],
-          ),
+          Icon(Icons.water_drop_rounded, size: 18, color: colors.water),
           const SizedBox(height: AppSpacing.sm),
+          Text('آب', style: theme.textTheme.labelSmall),
+          const SizedBox(height: 2),
           Text(
-            (waterMl / 1000).toStringAsFixed(1) + ' از ' +
-                (targetMl / 1000).toStringAsFixed(1) + ' لیتر',
+            (waterMl / 1000).toStringAsFixed(1) +
+                ' از ' +
+                (targetMl / 1000).toStringAsFixed(1) +
+                ' لیتر',
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -517,29 +593,25 @@ class _WaterCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.pill),
             child: LinearProgressIndicator(
               value: progress,
-              minHeight: 6,
+              minHeight: 5,
               backgroundColor: colors.water.withValues(alpha: 0.14),
               valueColor: AlwaysStoppedAnimation<Color>(colors.water),
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: <Widget>[
-              IconButton.filledTonal(
-                onPressed: onAdd,
-                iconSize: 18,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.add_rounded),
-                tooltip: 'افزودن ۲۵۰ میلی‌لیتر',
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => onAdd(),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                minimumSize: const Size(0, 34),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                foregroundColor: colors.water,
               ),
-              IconButton(
-                onPressed: onReset,
-                iconSize: 18,
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.restart_alt_rounded),
-                tooltip: 'بازنشانی آب امروز',
-              ),
-            ],
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('۲۵۰ میلی‌لیتر'),
+            ),
           ),
         ],
       ),
@@ -551,12 +623,14 @@ class _WeightCard extends StatelessWidget {
   const _WeightCard({
     required this.weightKg,
     required this.targetKg,
+    required this.preview,
     required this.weeklyChangeKg,
     required this.onOpen,
   });
 
   final double? weightKg;
   final double? targetKg;
+  final String preview;
   final double? weeklyChangeKg;
   final VoidCallback onOpen;
 
@@ -570,27 +644,25 @@ class _WeightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.monitor_weight_outlined,
-                  size: 18, color: colors.calories),
-              const SizedBox(width: 6),
-              Text('وزن', style: theme.textTheme.labelLarge),
-            ],
+          Icon(Icons.monitor_weight_outlined, size: 18, color: colors.calories),
+          const SizedBox(height: AppSpacing.sm),
+          Text('وزن', style: theme.textTheme.labelSmall),
+          const SizedBox(height: 2),
+          Text(
+            weightKg == null ? 'ثبت نشده' : preview + ' کیلوگرم',
+            style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            weightKg == null ? 'ثبت نشده' : weightKg!.toStringAsFixed(1) + ' کیلوگرم',
-            style: theme.textTheme.titleMedium,
-          ),
-          const SizedBox(height: 2),
-          Text(
             weeklyChangeKg == null
-                ? (targetKg == null ? 'هدف تعیین نشده' : 'هدف: ' + targetKg!.toStringAsFixed(1))
+                ? (targetKg == null
+                    ? 'هدف تعیین نشده'
+                    : 'هدف: ' + targetKg!.toStringAsFixed(1) + ' کیلوگرم')
                 : (weeklyChangeKg! >= 0 ? '+' : '') +
                     weeklyChangeKg!.toStringAsFixed(2) +
                     ' کیلوگرم در هفته',
             style: theme.textTheme.labelSmall,
+            maxLines: 2,
           ),
         ],
       ),
@@ -602,11 +674,13 @@ class _MealRow extends StatelessWidget {
   const _MealRow({
     required this.meal,
     required this.entries,
+    required this.preferences,
     required this.onAdd,
   });
 
   final MealType meal;
   final List<DiaryEntry> entries;
+  final Preferences preferences;
   final VoidCallback onAdd;
 
   @override
@@ -617,6 +691,7 @@ class _MealRow extends StatelessWidget {
       0,
       (double sum, DiaryEntry entry) => sum + entry.nutrients.calories,
     );
+    final hasFood = entries.isNotEmpty;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: AppCard(
@@ -627,10 +702,10 @@ class _MealRow extends StatelessWidget {
         child: Row(
           children: <Widget>[
             Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
-                color: colors.calories.withValues(alpha: 0.1),
+                color: colors.calories.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Icon(meal.icon, size: 20, color: colors.calories),
@@ -641,21 +716,30 @@ class _MealRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(meal.label, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 1),
                   Text(
-                    entries.isEmpty
-                        ? 'چیزی ثبت نشده'
-                        : entries.length.toString() +
+                    hasFood
+                        ? entries.length.toString() +
                             ' مورد · ' +
-                            kcal.round().toString() +
-                            ' کیلوکالری',
+                            preferences.number(kcal.round()) +
+                            ' کیلوکالری'
+                        : 'چیزی ثبت نشده',
                     style: theme.textTheme.labelSmall,
                   ),
                 ],
               ),
             ),
+            if (hasFood)
+              Text(
+                preferences.number(kcal.round()),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: colors.calories,
+                ),
+              ),
             IconButton(
               onPressed: onAdd,
-              icon: const Icon(Icons.add_circle_outline_rounded),
+              icon: const Icon(Icons.add_rounded),
+              visualDensity: VisualDensity.compact,
               tooltip: 'افزودن به ' + meal.label,
             ),
           ],
@@ -674,28 +758,57 @@ class _InsightCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return AppCard(
+      gradient: LinearGradient(
+        begin: AlignmentDirectional.topStart,
+        end: AlignmentDirectional.bottomEnd,
+        colors: <Color>[
+          scheme.secondaryContainer.withValues(alpha: 0.7),
+          scheme.surface,
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
-              Icon(
-                Icons.auto_awesome_rounded,
-                size: 20,
-                color: theme.colorScheme.secondary,
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: scheme.secondary.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 17,
+                  color: scheme.secondary,
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Text('تحلیل امروز', style: theme.textTheme.titleMedium),
             ],
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.md),
           Text(message, style: theme.textTheme.bodyMedium),
           if (!hasMedical) ...<Widget>[
             const SizedBox(height: AppSpacing.sm),
-            Text(
-              'محاسبه محلی، بدون ارسال داده به سرور.',
-              style: theme.textTheme.labelSmall,
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 13,
+                  color: scheme.onSurface.withValues(alpha: 0.4),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'محاسبه محلی، بدون ارسال داده به سرور.',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ),
+              ],
             ),
           ],
         ],

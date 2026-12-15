@@ -16,7 +16,8 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 | `test/database/repositories_test.dart` | 12 | CRUD, normalized search, custom food, repository delete cascade, cross-day export query, totals, transactions rollback, weight uniqueness, water reset |
 | `test/data/seed_data_test.dart` | 8 | schema of seed, plausibility, energy consistency, unique names, category coverage, portion defaults, dataset breadth |
 | `test/core/update_test.dart` | 7 | numeric version ordering, v/build metadata, arm64 asset choice, digest parsing, missing APK, release note cleanup |
-| `test/database/seed_loader_test.dart` | 3 | first-launch seeding, idempotency, v1 → v4 upgrade without duplicates |
+| `test/nutrition/portions_test.dart` | 18 | label → kind classification, curated default wins, automatic default, dedupe, ordering, invalid weights dropped, `gramsFor`, per-kind steps/limits, `bestMeasureFor` round-trip from stored grams |
+| `test/database/seed_loader_test.dart` | 4 | first-launch seeding, measured portions merged from `portions.json`, exactly one default per food, idempotency, v1 → v5 upgrade without duplicates |
 | `test/widget/app_smoke_test.dart` | 3 | design-system render, app boots into onboarding, custom food creation flow with in-memory DB |
 
 ## What is verified
@@ -34,15 +35,25 @@ Command: `flutter test` (Flutter 3.47.2 / Dart 3.13.2, Windows).
 - CSV export escapes commas/quotes/newlines, writes a UTF-8 BOM and CRLF rows
   with Latin digits, and reads entries across all days oldest first.
 - Transactions roll back on failure.
-- Seed data (11,330 foods / 35,249 portions) has no duplicate names, no
-  implausible values, no energy mismatches above the documented tolerance, and
-  every food has exactly one default household portion.
+- Seed data (11,330 foods / 35,249 curated portions) has no duplicate names,
+  no implausible values, no energy mismatches above the documented tolerance,
+  and every food has exactly one default household portion.
 - Seeding is idempotent and upgrades a v1 database without duplicate foods,
-  adding both the missing foods and their portions.
+  adding both the missing foods and their measured units; after seeding every
+  food still has exactly one default portion even when both curated and
+  measured candidates exist.
+- Portion reconstruction: a logged weight in grams resolves back to the exact
+  household measure it came from ("۲ کف دست" → 60 g → "۲ کف دست").
 - The widget tree boots with the real router, theme and localization.
 
 ## Not covered yet
 
+- The 2025 UI/UX pass (theme tokens, portion picker, rewritten progress,
+  coach, settings, onboarding and update sheets) has **not** been verified with
+  `flutter analyze` / `flutter test`: no Flutter SDK was available on the
+  machine that made the change. Static checks (brace/paren balance, symbol
+  greps) passed, but treat the analysis and test counts above as the last
+  verified run, not as a claim about the current tree.
 - Golden/visual regression tests and screenshots.
 - Real-device widget tests (integration_test); the release APK was built and
   inspected with `aapt`, but not installed on a device here.

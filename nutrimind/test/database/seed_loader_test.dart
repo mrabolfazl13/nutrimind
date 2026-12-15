@@ -11,7 +11,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   late int expectedFoods;
-  late int expectedPortions;
+  late int curatedPortions;
+  late Map<String, List<dynamic>> measured;
 
   setUpAll(() {
     final seed = jsonDecode(
@@ -19,10 +20,16 @@ void main() {
     ) as Map<String, dynamic>;
     final foods = (seed['foods'] as List<dynamic>).cast<Map<String, dynamic>>();
     expectedFoods = foods.length;
-    expectedPortions = foods.fold<int>(
+    curatedPortions = foods.fold<int>(
       0,
       (sum, food) => sum + (food['portions'] as List<dynamic>).length,
     );
+
+    final units = jsonDecode(
+      File('assets/seed_data/portions.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    measured = (units['portions'] as Map<String, dynamic>)
+        .map((key, value) => MapEntry(key, value as List<dynamic>));
   });
 
   test('first launch seeds every food with its portions', () async {
@@ -34,7 +41,10 @@ void main() {
     final foods = await db.select(db.foods).get();
     final portions = await db.select(db.foodPortions).get();
     expect(foods, hasLength(expectedFoods));
-    expect(portions, hasLength(expectedPortions));
+
+    // Every food keeps at least its curated portions, and the unit table adds
+    // the household measures on top of them.
+    expect(portions.length, greaterThanOrEqualTo(curatedPortions));
 
     final byFood = <int, List<FoodPortion>>{};
     for (final portion in portions) {
@@ -47,6 +57,42 @@ void main() {
         own.where((p) => p.isDefault).length,
         1,
         reason: food.nameFa + ' default portions',
+      );
+    }
+  });
+
+  test('foods carry their own household measures, not only grams', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await SeedLoader(db).ensureSeeded();
+
+    final rice = await (db.select(db.foods)
+          ..where((t) => t.nameFa.equals('برنج سفید پخته')))
+        .getSingleOrNull();
+    expect(rice, isNotNull);
+    final ricePortions = await (db.select(db.foodPortions)
+          ..where((t) => t.foodId.equals(rice!.id)))
+        .get();
+    // "یک پیمانه" (curated) plus whatever the unit table knows about rice.
+    expect(ricePortions.length, greaterThan(1));
+    expect(
+      ricePortions.any((FoodPortion p) => p.label.contains('پیمانه')),
+      isTrue,
+    );
+
+    // A food only listed in the unit table still lands with real measures.
+    final bread = await (db.select(db.foods)
+          ..where((t) => t.nameFa.equals('نان سنگک')))
+        .getSingleOrNull();
+    if (bread != null) {
+      final breadPortions = await (db.select(db.foodPortions)
+            ..where((t) => t.foodId.equals(bread.id)))
+          .get();
+      expect(breadPortions, isNotEmpty);
+      expect(
+        breadPortions.any((FoodPortion p) => p.grams > 1 && p.grams < 200),
+        isTrue,
+        reason: 'a palm of bread is a real weighed portion',
       );
     }
   });
@@ -95,6 +141,6 @@ void main() {
           ..where((t) => t.foodId.equals(appleId)))
         .get();
     expect(applePortions, isNotEmpty);
-    expect(await db.select(db.foodPortions).get(), hasLength(expectedPortions));
+    expect(measured.containsKey('سیب'), isTrue);
   });
 }

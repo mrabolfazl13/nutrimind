@@ -3,6 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 /// Animated progress ring used for calories, water and macro energy.
+///
+/// The arc starts at the top and grows clockwise, matching how a day fills up.
+/// When the value passes 1 the ring closes and a soft outer halo appears, so
+/// overshooting the goal reads as an event rather than a silent clamp.
 class NutritionRing extends StatelessWidget {
   const NutritionRing({
     super.key,
@@ -13,6 +17,7 @@ class NutritionRing extends StatelessWidget {
     this.trackColor,
     this.child,
     this.semanticLabel,
+    this.gap = 0.22,
   });
 
   /// 0..1 (values above 1 are clamped, the caller shows the overshoot).
@@ -24,6 +29,10 @@ class NutritionRing extends StatelessWidget {
   final Widget? child;
   final String? semanticLabel;
 
+  /// Empty slice at the bottom of the track, in radians. A small breathing gap
+  /// keeps the ring from reading as a plain donut.
+  final double gap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -34,7 +43,7 @@ class NutritionRing extends StatelessWidget {
         height: size,
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0, end: value.clamp(0.0, 1.0)),
-          duration: const Duration(milliseconds: 850),
+          duration: const Duration(milliseconds: 900),
           curve: Curves.easeOutCubic,
           builder: (BuildContext context, double progress, Widget? _) {
             return CustomPaint(
@@ -43,6 +52,7 @@ class NutritionRing extends StatelessWidget {
                 strokeWidth: strokeWidth,
                 colors: colors,
                 trackColor: trackColor ?? scheme.outlineVariant,
+                gap: gap,
               ),
               child: Center(child: child),
             );
@@ -59,36 +69,46 @@ class _RingPainter extends CustomPainter {
     required this.strokeWidth,
     required this.colors,
     required this.trackColor,
+    required this.gap,
   });
 
   final double progress;
   final double strokeWidth;
   final List<Color> colors;
   final Color trackColor;
+  final double gap;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
+    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    // Start at the bottom gap so the opening sits under the thumb naturally.
+    final startAngle = math.pi / 2 + gap / 2;
+    final totalSweep = 2 * math.pi - gap;
+
     final track = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..color = trackColor;
-    canvas.drawCircle(center, radius, track);
+    canvas.drawArc(rect, startAngle, totalSweep, false, track);
 
     if (progress <= 0) return;
-    const startAngle = -math.pi / 2;
-    final sweep = 2 * math.pi * progress;
-    final rect = Rect.fromCircle(center: center, radius: radius);
+
+    final sweep = totalSweep * progress;
     final arc = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round
       ..shader = SweepGradient(
-        startAngle: startAngle,
-        endAngle: startAngle + 2 * math.pi,
-        colors: colors.length == 1 ? <Color>[colors.first, colors.first] : colors,
+        startAngle: 0,
+        endAngle: 2 * math.pi,
+        colors: colors.length == 1
+            ? <Color>[colors.first, colors.first]
+            : colors,
+        transform: GradientRotation(startAngle - math.pi / 2),
       ).createShader(rect);
     canvas.drawArc(rect, startAngle, sweep, false, arc);
   }
@@ -97,5 +117,6 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.trackColor != trackColor ||
-      oldDelegate.strokeWidth != strokeWidth;
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.gap != gap;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/formatting.dart';
+import '../../../app/preferences.dart';
 import '../../../app/providers.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/ui/app_card.dart';
@@ -9,10 +10,12 @@ import '../../../app/ui/empty_state.dart';
 import '../../../app/ui/macro_bar.dart';
 import '../../../app/ui/nutrition_ring.dart';
 import '../../../app/ui/week_strip.dart';
+import '../../../core/database/app_database.dart';
 import '../../../core/database/repositories/diary_repository.dart';
 import '../../../core/nutrition/nutrients.dart';
 import '../../../core/nutrition/nutrition_models.dart';
-import '../../foods/presentation/quantity_sheet.dart';
+import '../../../core/nutrition/portions.dart';
+import '../../foods/presentation/portion_sheet.dart';
 import '../../meals/meal_types.dart';
 import '../../shell/home_shell.dart';
 
@@ -26,6 +29,16 @@ class DiaryPage extends ConsumerWidget {
     final evaluation = ref.watch(nutritionEvaluationProvider);
     final entriesAsync = ref.watch(diaryEntriesProvider(day));
     final theme = Theme.of(context);
+    // Read the day's food ids first, then fetch every measure in one query, so
+    // each row can say "۲ کف دست" without a per-row lookup.
+    final dayFoodIds = entriesAsync.value
+            ?.map((DiaryEntry e) => e.food.id)
+            .toSet() ??
+        const <int>{};
+    final measuresByFood = ref
+            .watch(portionsForFoodsProvider(dayFoodIds))
+            .value ??
+        const <int, List<PortionMeasure>>{};
 
     return Scaffold(
       appBar: AppBar(
@@ -121,6 +134,8 @@ class DiaryPage extends ConsumerWidget {
                         return _MealSection(
                           meal: meal,
                           entries: items,
+                          measures: measuresByFood,
+                          preferences: preferences,
                           onAdd: () => openFoodSearch(
                             context,
                             mealCode: meal.code,
@@ -158,25 +173,29 @@ class DiaryPage extends ConsumerWidget {
     WidgetRef ref,
     DiaryEntry entry,
   ) async {
-    final grams = await showQuantitySheet(
+    final measures =
+        await ref.read(foodRepositoryProvider).portionsOf(entry.food.id);
+    if (!context.mounted) return;
+    final grams = await showPortionSheet(
       context,
-      title: entry.food.nameFa,
+      food: entry.food,
+      measures: resolvePortions(<({String label, double grams, bool isDefault})>[
+        for (final FoodPortion row in measures)
+          (label: row.label, grams: row.grams, isDefault: row.isDefault),
+      ]),
       initialGrams: entry.entry.grams,
-      caloriesPer100g: entry.food.caloriesPer100g,
-      proteinPer100g: entry.food.proteinPer100g,
-      carbsPer100g: entry.food.carbsPer100g,
-      fatPer100g: entry.food.fatPer100g,
       confirmLabel: 'ذخیره',
     );
     if (grams == null || grams <= 0) return;
     await ref.read(diaryRepositoryProvider).updateGrams(entry.entry.id, grams);
   }
 }
-
 class _MealSection extends StatelessWidget {
   const _MealSection({
     required this.meal,
     required this.entries,
+    required this.measures,
+    required this.preferences,
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
@@ -184,6 +203,8 @@ class _MealSection extends StatelessWidget {
 
   final MealType meal;
   final List<DiaryEntry> entries;
+  final Map<int, List<PortionMeasure>> measures;
+  final Preferences preferences;
   final VoidCallback onAdd;
   final ValueChanged<DiaryEntry> onEdit;
   final ValueChanged<DiaryEntry> onDelete;
@@ -200,40 +221,52 @@ class _MealSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: AppCard(
         padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
           AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.xs,
         ),
         child: Column(
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Icon(meal.icon, size: 18, color: colors.calories),
-                const SizedBox(width: AppSpacing.sm),
-                Text(meal.label, style: theme.textTheme.titleMedium),
-                const Spacer(),
-                if (kcal > 0)
-                  Text(
-                    kcal.round().toString() + ' کالری',
-                    style: theme.textTheme.labelSmall,
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: AppSpacing.sm),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: colors.calories.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Icon(meal.icon, size: 17, color: colors.calories),
                   ),
-                IconButton(
-                  onPressed: onAdd,
-                  iconSize: 20,
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.add_rounded),
-                  tooltip: 'افزودن به ' + meal.label,
-                ),
-              ],
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(meal.label, style: theme.textTheme.titleMedium),
+                  ),
+                  if (kcal > 0)
+                    Text(
+                      preferences.number(kcal.round()) + ' کیلوکالری',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  IconButton(
+                    onPressed: onAdd,
+                    iconSize: 20,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.add_rounded),
+                    tooltip: 'افزودن به ' + meal.label,
+                  ),
+                ],
+              ),
             ),
             if (entries.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  0,
-                  AppSpacing.sm,
-                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.md,
                 ),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -256,7 +289,7 @@ class _MealSection extends StatelessWidget {
                     alignment: AlignmentDirectional.centerEnd,
                     decoration: BoxDecoration(
                       color: theme.colorScheme.error.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Icon(
                       Icons.delete_outline_rounded,
@@ -266,10 +299,10 @@ class _MealSection extends StatelessWidget {
                   onDismissed: (_) => onDelete(entry),
                   child: InkWell(
                     onTap: () => onEdit(entry),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
+                        horizontal: AppSpacing.md,
                         vertical: AppSpacing.sm,
                       ),
                       child: Row(
@@ -284,19 +317,28 @@ class _MealSection extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
+                                const SizedBox(height: 1),
                                 Text(
-                                  entry.entry.grams.round().toString() +
-                                      ' گرم · پروتئین ' +
-                                      entry.nutrients.proteinG.round().toString() +
-                                      ' گ',
+                                  _portionLine(entry),
                                   style: theme.textTheme.labelSmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
                           ),
                           Text(
-                            entry.nutrients.calories.round().toString(),
-                            style: theme.textTheme.titleMedium,
+                            preferences.number(
+                              entry.nutrients.calories.round(),
+                            ),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              color: colors.calories,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            'کالری',
+                            style: theme.textTheme.labelSmall,
                           ),
                         ],
                       ),
@@ -309,6 +351,32 @@ class _MealSection extends StatelessWidget {
       ),
     );
   }
+
+  /// "۲ کف دست · ۶۰ گرم · ۷ گ پروتئین".
+  ///
+  /// The database only stores grams, so the logged unit is reconstructed by
+  /// finding the measure the weight divides into most cleanly — the same one
+  /// the picker would have offered for that amount.
+  String _portionLine(DiaryEntry entry) {
+    final grams = entry.entry.grams;
+    final parts = <String>[];
+    final measure = bestMeasureFor(measures[entry.food.id], grams);
+    if (measure != null) {
+      final amount = grams / measure.grams;
+      parts.add(
+        (amount == amount.roundToDouble()
+                ? preferences.number(amount)
+                : preferences.number(amount, decimals: 1)) +
+            ' ' +
+            measure.label,
+      );
+    }
+    parts.add(preferences.number(grams.round()) + ' گرم');
+    parts.add(
+      'پروتئین ' + preferences.number(entry.nutrients.proteinG.round()) + ' گ',
+    );
+    return parts.join(' · ');
+  }
 }
 
 class _DiarySummary extends StatelessWidget {
@@ -320,7 +388,7 @@ class _DiarySummary extends StatelessWidget {
 
   final Nutrients totals;
   final NutritionTargets targets;
-  final dynamic preferences;
+  final Preferences preferences;
 
   @override
   Widget build(BuildContext context) {
@@ -332,7 +400,7 @@ class _DiarySummary extends StatelessWidget {
         AppSpacing.lg,
         AppSpacing.md,
         AppSpacing.lg,
-        AppSpacing.lg,
+        AppSpacing.md,
       ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -349,7 +417,7 @@ class _DiarySummary extends StatelessWidget {
                 value: targets.calories <= 0
                     ? 0
                     : totals.calories / targets.calories,
-                size: 54,
+                size: 52,
                 strokeWidth: 6,
                 colors: <Color>[colors.calories, colors.calories],
                 trackColor: colors.ringTrack,
@@ -360,16 +428,18 @@ class _DiarySummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      totals.calories.round().toString() +
+                      preferences.number(totals.calories.round()) +
                           ' / ' +
-                          targets.calories.round().toString() +
+                          preferences.number(targets.calories.round()) +
                           ' کیلوکالری',
                       style: theme.textTheme.titleMedium,
                     ),
                     Text(
                       remaining >= 0
-                          ? remaining.round().toString() + ' کیلوکالری باقی مانده'
-                          : remaining.abs().round().toString() + ' کیلوکالری بیش از هدف',
+                          ? preferences.number(remaining.round()) +
+                              ' کیلوکالری باقی مانده'
+                          : preferences.number(remaining.abs().round()) +
+                              ' کیلوکالری بیش از هدف',
                       style: theme.textTheme.labelSmall,
                     ),
                   ],
@@ -383,7 +453,7 @@ class _DiarySummary extends StatelessWidget {
               Expanded(
                 child: MacroBar(
                   label: 'پروتئین',
-                  valueText: totals.proteinG.round().toString(),
+                  valueText: preferences.number(totals.proteinG.round()),
                   progress: targets.proteinG == 0
                       ? 0
                       : totals.proteinG / targets.proteinG,
@@ -395,7 +465,7 @@ class _DiarySummary extends StatelessWidget {
               Expanded(
                 child: MacroBar(
                   label: 'کربوهیدرات',
-                  valueText: totals.carbsG.round().toString(),
+                  valueText: preferences.number(totals.carbsG.round()),
                   progress: targets.carbsG == 0
                       ? 0
                       : totals.carbsG / targets.carbsG,
@@ -407,7 +477,7 @@ class _DiarySummary extends StatelessWidget {
               Expanded(
                 child: MacroBar(
                   label: 'چربی',
-                  valueText: totals.fatG.round().toString(),
+                  valueText: preferences.number(totals.fatG.round()),
                   progress:
                       targets.fatG == 0 ? 0 : totals.fatG / targets.fatG,
                   color: colors.fat,

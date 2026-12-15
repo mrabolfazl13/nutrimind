@@ -96,6 +96,28 @@ class FoodRepository {
         .get();
   }
 
+  /// Portions for many foods in one round trip, grouped by food id.
+  ///
+  /// The diary renders a whole day at once, so resolving measures per row would
+  /// mean dozens of queries for a screen the user scrolls.
+  Future<Map<int, List<FoodPortion>>> portionsForFoods(
+    Iterable<int> foodIds,
+  ) async {
+    final ids = foodIds.toSet().toList();
+    if (ids.isEmpty) return const <int, List<FoodPortion>>{};
+    final rows = await (_db.select(_db.foodPortions)
+          ..where((t) => t.foodId.isIn(ids))
+          ..orderBy(<OrderClauseGenerator<$FoodPortionsTable>>[
+            (t) => OrderingTerm.desc(t.isDefault),
+          ]))
+        .get();
+    final grouped = <int, List<FoodPortion>>{};
+    for (final row in rows) {
+      grouped.putIfAbsent(row.foodId, () => <FoodPortion>[]).add(row);
+    }
+    return grouped;
+  }
+
   Future<List<Food>> recentFoods({int limit = 10}) async {
     final rows = await _db.customSelect(
       'SELECT f.* FROM foods f '

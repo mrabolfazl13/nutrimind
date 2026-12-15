@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme/app_theme.dart';
+import '../../../app/ui/app_card.dart';
 import '../../../core/database/repositories/food_repository.dart';
 import '../../../core/utils/persian_text.dart';
 import 'food_search_page.dart';
@@ -133,6 +134,7 @@ class _CustomFoodSheetState extends ConsumerState<CustomFoodSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.nutritionColors;
     return Padding(
       padding: EdgeInsets.only(
         left: AppSpacing.lg,
@@ -147,6 +149,17 @@ class _CustomFoodSheetState extends ConsumerState<CustomFoodSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
+              Center(
+                child: Container(
+                  width: 44,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                ),
+              ),
               Text('ساخت غذای من', style: theme.textTheme.titleLarge),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -172,22 +185,51 @@ class _CustomFoodSheetState extends ConsumerState<CustomFoodSheet> {
                   labelText: 'نام انگلیسی (اختیاری)',
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Text('دسته', style: theme.textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                'دسته',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: AppSpacing.sm),
               Wrap(
                 spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
+                runSpacing: AppSpacing.sm,
                 children: _categories.map((String code) {
-                  return ChoiceChip(
-                    label: Text(foodCategoryLabels[code] ?? code),
-                    selected: _category == code,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _category = code),
+                  final selected = _category == code;
+                  return GestureDetector(
+                    onTap: () => setState(() => _category = code),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      curve: Curves.easeOut,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md + 2,
+                        vertical: AppSpacing.sm + 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        foodCategoryLabels[code] ?? code,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: selected
+                              ? theme.colorScheme.onPrimary
+                              : theme.colorScheme.onSurfaceVariant,
+                          fontWeight:
+                              selected ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   );
                 }).toList(),
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -298,23 +340,37 @@ class _CustomFoodSheetState extends ConsumerState<CustomFoodSheet> {
               ),
               if (_energyMismatch) ...<Widget>[
                 const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Text(
-                    'انرژی واردشده با درشت‌مغذی‌ها هم‌خوان نیست (حدود ' +
-                        _macroCalories.round().toString() +
-                        ' کیلوکالری از ماکروها). اگر برچسب بسته‌بندی را می‌خوانی، همان را وارد کن.',
-                    style: theme.textTheme.labelSmall,
+                SoftPanel(
+                  color: colors.warning,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 16,
+                        color: colors.warning,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'انرژی واردشده با درشت‌مغذی‌ها هم‌خوان نیست (حدود ' +
+                              _macroCalories.round().toString() +
+                              ' کیلوکالری از ماکروها). اگر برچسب بسته‌بندی را می‌خوانی، همان را وارد کن.',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            height: 1.7,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
               const SizedBox(height: AppSpacing.lg),
               FilledButton(
                 onPressed: _saving ? null : _save,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
                 child: _saving
                     ? const SizedBox(
                         width: 20,

@@ -69,90 +69,48 @@ class SettingsPage extends ConsumerWidget {
             AppSpacing.huge,
           ),
           children: <Widget>[
-            AppCard(
+            _ProfileCard(
+              profile: profile,
+              evaluation: evaluation,
+              preferences: preferences,
               onTap: () => _editProfile(context, ref, profile),
-              child: Row(
-                children: <Widget>[
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: theme.colorScheme.primaryContainer,
-                    child: Text(
-                      (profile?.displayName.isEmpty ?? true)
-                          ? 'ن'
-                          : profile!.displayName.substring(0, 1),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          (profile?.displayName.isEmpty ?? true)
-                              ? 'پروفایل من'
-                              : profile!.displayName,
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        Text(
-                          evaluation?.targets == null
-                              ? 'برای محاسبه هدف، پروفایل را کامل کن.'
-                              : preferences.kcal(evaluation!.targets!.calories) +
-                                  ' · پروتئین ' +
-                                  preferences.gram(
-                                    evaluation.targets!.proteinG,
-                                  ) +
-                                  ' در روز',
-                          style: theme.textTheme.labelSmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_left_rounded),
-                ],
-              ),
             ),
             _SectionTitle('ظاهر'),
             AppCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  _LabeledRow(
-                    label: 'حالت نمایش',
-                    child: SegmentedButton<AppThemeMode>(
-                      segments: const <ButtonSegment<AppThemeMode>>[
-                        ButtonSegment<AppThemeMode>(
-                          value: AppThemeMode.system,
-                          label: Text('سیستم'),
+                  Row(
+                    children: <Widget>[
+                      _TileIcon(icon: Icons.contrast_rounded),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Text(
+                          'حالت نمایش',
+                          style: theme.textTheme.bodyLarge,
                         ),
-                        ButtonSegment<AppThemeMode>(
-                          value: AppThemeMode.light,
-                          label: Text('روشن'),
-                        ),
-                        ButtonSegment<AppThemeMode>(
-                          value: AppThemeMode.dark,
-                          label: Text('تیره'),
-                        ),
-                      ],
-                      selected: <AppThemeMode>{preferences.themeMode},
-                      showSelectedIcon: false,
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
-                      onSelectionChanged: (Set<AppThemeMode> value) => ref
-                          .read(preferencesProvider.notifier)
-                          .setThemeMode(value.first),
-                    ),
+                    ],
                   ),
-                  const Divider(height: AppSpacing.xl),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('اعداد فارسی'),
-                    subtitle: const Text(
-                      'نمایش اعداد با ارقام فارسی؛ ورودی‌ها همیشه پذیرفته می‌شوند.',
-                    ),
+                  const SizedBox(height: AppSpacing.md),
+                  _Segmented<AppThemeMode>(
+                    value: preferences.themeMode,
+                    options: const <({AppThemeMode value, String label})>[
+                      (value: AppThemeMode.system, label: 'سیستم'),
+                      (value: AppThemeMode.light, label: 'روشن'),
+                      (value: AppThemeMode.dark, label: 'تیره'),
+                    ],
+                    onChanged: (AppThemeMode value) => ref
+                        .read(preferencesProvider.notifier)
+                        .setThemeMode(value),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _ToggleRow(
+                    icon: Icons.numbers_rounded,
+                    title: 'اعداد فارسی',
+                    subtitle:
+                        'نمایش اعداد با ارقام فارسی؛ ورودی‌ها همیشه پذیرفته می‌شوند.',
                     value: preferences.persianDigits,
                     onChanged: (bool value) => ref
                         .read(preferencesProvider.notifier)
@@ -164,17 +122,16 @@ class SettingsPage extends ConsumerWidget {
             _SectionTitle('پشتیبانی هوشمند'),
             AppCard(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Icon(
-                        (ai?.isConfigured ?? false)
-                            ? Icons.cloud_done_outlined
+                      _TileIcon(
+                        icon: (ai?.isConfigured ?? false)
+                            ? Icons.cloud_done_rounded
                             : Icons.cloud_off_rounded,
-                        color: theme.colorScheme.primary,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
+                      const SizedBox(width: AppSpacing.md),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,8 +140,9 @@ class SettingsPage extends ConsumerWidget {
                               (ai?.isConfigured ?? false)
                                   ? 'مدل بیرونی متصل است'
                                   : 'همه تحلیل‌ها آفلاین انجام می‌شوند',
-                              style: theme.textTheme.bodyLarge,
+                              style: theme.textTheme.titleSmall,
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               (ai?.isConfigured ?? false)
                                   ? 'فقط وقتی خودت بخواهی، سؤال به سرویس انتخابی ارسال می‌شود.'
@@ -196,56 +154,49 @@ class SettingsPage extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  OutlinedButton(
+                  const SizedBox(height: AppSpacing.md),
+                  OutlinedButton.icon(
                     onPressed: () => _configureAi(context, ref),
-                    child: const Text('تنظیم مدل بیرونی (اختیاری)'),
+                    icon: const Icon(Icons.tune_rounded, size: 18),
+                    label: const Text('تنظیم مدل بیرونی (اختیاری)'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(46),
+                    ),
                   ),
                 ],
               ),
             ),
             _SectionTitle('داده‌ها و حریم خصوصی'),
             AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.xs,
+              ),
               child: Column(
                 children: <Widget>[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.save_alt_rounded),
-                    title: const Text('پشتیبان‌گیری از داده‌ها'),
-                    subtitle: const Text('یک فایل JSON شامل وعده‌ها، وزن و پروفایل'),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                  _TileRow(
+                    icon: Icons.save_alt_rounded,
+                    title: 'پشتیبان‌گیری از داده‌ها',
+                    subtitle: 'یک فایل JSON شامل وعده‌ها، وزن و پروفایل',
                     onTap: () => _export(context, ref),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.table_view_rounded),
-                    title: const Text('خروجی CSV وعده‌ها'),
-                    subtitle: const Text('فایل قابل باز شدن در اکسل، فقط روی دستگاه'),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                  _TileRow(
+                    icon: Icons.table_view_rounded,
+                    title: 'خروجی CSV وعده‌ها',
+                    subtitle: 'فایل قابل باز شدن در اکسل، فقط روی دستگاه',
                     onTap: () => _exportCsv(context, ref),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.restore_rounded),
-                    title: const Text('بازیابی آخرین پشتیبان'),
-                    subtitle: const Text('از پوشه اسناد همین برنامه'),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                  _TileRow(
+                    icon: Icons.restore_rounded,
+                    title: 'بازیابی آخرین پشتیبان',
+                    subtitle: 'از پوشه اسناد همین برنامه',
                     onTap: () => _restore(context, ref),
                   ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.delete_forever_outlined,
-                      color: theme.colorScheme.error,
-                    ),
-                    title: Text(
-                      'پاک کردن همه داده‌ها',
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                    subtitle: const Text('وعده‌ها، وزن، آب و پروفایل'),
+                  _TileRow(
+                    icon: Icons.delete_forever_outlined,
+                    title: 'پاک کردن همه داده‌ها',
+                    subtitle: 'وعده‌ها، وزن، آب و پروفایل',
+                    destructive: true,
                     onTap: () => _wipe(context, ref),
                   ),
                 ],
@@ -253,14 +204,52 @@ class SettingsPage extends ConsumerWidget {
             ),
             _SectionTitle('درباره'),
             AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.lg,
+                vertical: AppSpacing.md,
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(
-                    'NutriMind AI · نسخه ' + appVersion,
-                    style: theme.textTheme.bodyLarge,
+                  Row(
+                    children: <Widget>[
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: <Color>[
+                              context.nutritionColors.heroStart,
+                              context.nutritionColors.heroEnd,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: const Icon(
+                          Icons.spa_rounded,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'NutriMind AI',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              'نسخه ' + appVersion,
+                              style: theme.textTheme.labelSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     'موتور تغذیه: Mifflin-St Jeor با اصلاحات ایمنی. '
                     'داده‌های غذایی اولیه از USDA، جدول ترکیبات غذایی ایران و '
@@ -280,20 +269,15 @@ class SettingsPage extends ConsumerWidget {
                     style: theme.textTheme.labelSmall,
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.system_update_rounded),
-                    title: const Text('به‌روزرسانی برنامه'),
-                    subtitle: Text(
-                      'نسخه فعلی ' + appVersion + ' · بررسی خودکار روزانه',
-                    ),
-                    trailing: const Icon(Icons.chevron_left_rounded),
+                  _TileRow(
+                    icon: Icons.system_update_rounded,
+                    title: 'به‌روزرسانی برنامه',
+                    subtitle: 'نسخه فعلی ' + appVersion + ' · بررسی خودکار روزانه',
                     onTap: () => showUpdateDialog(context),
                   ),
                   const Divider(height: 1),
                   Wrap(
-                    spacing: AppSpacing.sm,
+                    spacing: AppSpacing.xs,
                     children: <Widget>[
                       TextButton(
                         onPressed: () => showLicensePage(
@@ -747,35 +731,350 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(
-        top: AppSpacing.lg,
+        top: AppSpacing.xl,
         bottom: AppSpacing.sm,
-        right: AppSpacing.xs,
+        right: AppSpacing.sm,
       ),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
       ),
     );
   }
 }
 
-class _LabeledRow extends StatelessWidget {
-  const _LabeledRow({required this.label, required this.child});
+/// Identity card at the top of settings: avatar, name, and the live targets.
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({
+    required this.profile,
+    required this.evaluation,
+    required this.preferences,
+    required this.onTap,
+  });
 
-  final String label;
-  final Widget child;
+  final Profile? profile;
+  final NutritionEvaluation? evaluation;
+  final Preferences preferences;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = context.nutritionColors;
+    final name = profile?.displayName ?? '';
+    final targets = evaluation?.targets;
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: <Color>[colors.heroStart, colors.heroEnd],
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  name.isEmpty ? 'ن' : name.substring(0, 1),
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      name.isEmpty ? 'پروفایل من' : name,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      targets == null
+                          ? 'برای محاسبه هدف، پروفایل را کامل کن.'
+                          : preferences.kcal(targets.calories) +
+                              ' · پروتئین ' +
+                              preferences.gram(targets.proteinG),
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_left_rounded,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+          if (targets != null) ...<Widget>[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _MiniStat(
+                    label: 'کالری',
+                    value: preferences.number(targets.calories),
+                    color: colors.calories,
+                  ),
+                ),
+                Expanded(
+                  child: _MiniStat(
+                    label: 'پروتئین',
+                    value: preferences.number(targets.proteinG),
+                    color: colors.protein,
+                  ),
+                ),
+                Expanded(
+                  child: _MiniStat(
+                    label: 'کربوهیدرات',
+                    value: preferences.number(targets.carbsG),
+                    color: colors.carbs,
+                  ),
+                ),
+                Expanded(
+                  child: _MiniStat(
+                    label: 'چربی',
+                    value: preferences.number(targets.fatG),
+                    color: colors.fat,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniStat extends StatelessWidget {
+  const _MiniStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Container(
+              width: 6,
+              height: 6,
+              margin: const EdgeInsets.only(left: 4),
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            Flexible(
+              child: Text(
+                label,
+                style: theme.textTheme.labelSmall,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(right: 10),
+          child: Text(value, style: theme.textTheme.titleSmall),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pill segment control matching the progress page range picker.
+class _Segmented<T> extends StatelessWidget {
+  const _Segmented({
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final T value;
+  final List<({T value, String label})> options;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        children: <Widget>[
+          for (final option in options)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(option.value),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    color: option.value == value ? scheme.surface : null,
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    boxShadow: option.value == value
+                        ? AppShadows.card(theme.brightness)
+                        : null,
+                  ),
+                  child: Text(
+                    option.label,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: option.value == value
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                      fontWeight: option.value == value
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TileIcon extends StatelessWidget {
+  const _TileIcon({required this.icon, this.destructive = false});
+
+  final IconData icon;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = destructive ? scheme.error : scheme.primary;
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Icon(icon, size: 18, color: color),
+    );
+  }
+}
+
+class _ToggleRow extends StatelessWidget {
+  const _ToggleRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Row(
       children: <Widget>[
+        _TileIcon(icon: icon),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
-          child: Text(label, style: Theme.of(context).textTheme.bodyLarge),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(title, style: theme.textTheme.bodyLarge),
+              Text(subtitle, style: theme.textTheme.labelSmall),
+            ],
+          ),
         ),
-        child,
+        const SizedBox(width: AppSpacing.sm),
+        Switch.adaptive(value: value, onChanged: onChanged),
       ],
+    );
+  }
+}
+
+class _TileRow extends StatelessWidget {
+  const _TileRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
+        child: Row(
+          children: <Widget>[
+            _TileIcon(icon: icon, destructive: destructive),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: destructive ? scheme.error : null,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: theme.textTheme.labelSmall),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_left_rounded,
+              size: 20,
+              color: scheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -12,6 +12,7 @@ import '../core/database/repositories/weight_repository.dart';
 import '../core/nutrition/nutrients.dart';
 import '../core/nutrition/nutrition_engine.dart';
 import '../core/nutrition/nutrition_models.dart';
+import '../core/nutrition/portions.dart';
 import '../core/services/backup_service.dart';
 import '../core/update/update_service.dart';
 import '../features/settings/application/csv_export_service.dart';
@@ -236,6 +237,27 @@ final FutureProvider<List<Food>> recentFoodsProvider =
     FutureProvider<List<Food>>((Ref ref) {
   return ref.watch(foodRepositoryProvider).recentFoods();
 });
+
+/// Measures for a set of foods, resolved in one query.
+///
+/// The key is a `Set<int>` because `FutureProvider.family` compares arguments
+/// by `==`: a list literal would rebuild the provider on every frame. A set is
+/// also exactly the semantics we want — "measures for these foods".
+final AutoDisposeFutureProviderFamily<Map<int, List<PortionMeasure>>, Set<int>>
+    portionsForFoodsProvider = FutureProvider.autoDispose
+        .family<Map<int, List<PortionMeasure>>, Set<int>>(
+  (Ref ref, Set<int> foodIds) async {
+    final grouped =
+        await ref.watch(foodRepositoryProvider).portionsForFoods(foodIds);
+    return <int, List<PortionMeasure>>{
+      for (final MapEntry<int, List<FoodPortion>> entry in grouped.entries)
+        entry.key: resolvePortions(<({String label, double grams, bool isDefault})>[
+          for (final FoodPortion row in entry.value)
+            (label: row.label, grams: row.grams, isDefault: row.isDefault),
+        ]),
+    };
+  },
+);
 
 final FutureProvider<int> foodCountProvider = FutureProvider<int>((Ref ref) {
   return ref.watch(foodRepositoryProvider).count();

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/providers.dart';
 import '../../app/router/app_router.dart';
+import '../../app/theme/app_theme.dart';
 import '../../core/update/update_models.dart';
 import '../update/update_dialog.dart';
 
@@ -66,47 +67,67 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Scaffold(
+      // The body scrolls under a transparent bar rather than above an opaque
+      // strip, which removes the "two stacked windows" look.
+      extendBody: true,
       body: shell,
-      bottomNavigationBar: DecoratedBox(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          0,
+          AppSpacing.lg,
+          AppSpacing.md,
         ),
-        child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          onDestinationSelected: (int index) {
-            if (index == shell.currentIndex) return;
-            shell.goBranch(index, initialLocation: index == shell.currentIndex);
-          },
-          destinations: const <Widget>[
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'خانه',
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: scheme.surface.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: scheme.outlineVariant),
+            boxShadow: AppShadows.card(theme.brightness),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            child: NavigationBar(
+              selectedIndex: shell.currentIndex,
+              height: 62,
+              backgroundColor: Colors.transparent,
+              onDestinationSelected: (int index) {
+                if (index == shell.currentIndex) return;
+                shell.goBranch(index, initialLocation: index == shell.currentIndex);
+              },
+              destinations: const <Widget>[
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'خانه',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.receipt_long_outlined),
+                  selectedIcon: Icon(Icons.receipt_long_rounded),
+                  label: 'دفتر',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.insights_outlined),
+                  selectedIcon: Icon(Icons.insights_rounded),
+                  label: 'پیشرفت',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.psychology_outlined),
+                  selectedIcon: Icon(Icons.psychology_rounded),
+                  label: 'مربی',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings_rounded),
+                  label: 'تنظیمات',
+                ),
+              ],
             ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long_rounded),
-              label: 'دفتر غذا',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.show_chart_rounded),
-              selectedIcon: Icon(Icons.insights_rounded),
-              label: 'پیشرفت',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.psychology_outlined),
-              selectedIcon: Icon(Icons.psychology_rounded),
-              label: 'مربی',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings_rounded),
-              label: 'تنظیمات',
-            ),
-          ],
+          ),
         ),
       ),
     );
