@@ -2,13 +2,14 @@
 
 ## Mark
 
-A cream leaf inside an almost-closed mint progress ring on a deep-teal
-gradient. The leaf stands for food and natural ingredients; the open ring is
-the daily energy budget. There is no text, letter or framework mark in the
-icon, so the launcher surface is purely product identity.
+A cream plate with a dark-teal fork and knife inside an almost-closed mint
+progress ring on a deep-teal gradient. The plate and cutlery say "food logged
+as meals"; the open ring is the daily energy budget. There is no text, letter
+or framework mark in the icon, so the launcher surface is purely product
+identity.
 
-- Deep teal `#08312C` → `#0F766E` background, mint `#6FE3C8` ring,
-  cream `#F7F1E3` leaf.
+- Deep teal `#062521` → `#117A6F` background, mint `#99F4D6` ring,
+  cream `#FDFAF2` → `#E8DAC0` plate.
 - Master assets: `docs/branding/icon-1024.png`, `icon-512.png`.
 - Generator: `tool/generate_icons.py` (Pillow). Re-run
   `python tool/generate_icons.py` after changing colours or geometry; it

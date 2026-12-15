@@ -9,158 +9,195 @@ ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / 'android' / 'app' / 'src' / 'main' / 'res'
 BRAND = ROOT / 'docs' / 'branding'
 
-DEEP = (8, 47, 42)
-DEEP_2 = (15, 118, 110)
-MINT = (111, 227, 200)
-CREAM = (247, 241, 227)
+DEEP = (6, 37, 33)
+TEAL = (17, 122, 111)
+MINT_LIGHT = (153, 244, 214)
+MINT_DEEP = (74, 181, 160)
+CREAM_LIGHT = (253, 250, 242)
+CREAM_DEEP = (232, 218, 192)
+
+SCALE = 4
+RING_START = 128.0
+RING_SWEEP = 284.0
+PLATE_RADIUS = 0.335
+CUTLERY_TILT = -9.0
 
 
-def gradient(size: int, top: tuple[int, int, int], bottom: tuple[int, int, int]) -> Image.Image:
-    column = Image.new('RGB', (1, size))
-    pixels = column.load()
-    for y in range(size):
-        t = y / max(1, size - 1)
-        pixels[0, y] = tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
-    return column.resize((size, size), Image.Resampling.BILINEAR)
+def mix(a: tuple[int, int, int], b: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    return tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
-def glow(size: int) -> Image.Image:
-    small = 256
-    mask = Image.new('L', (small, small), 0)
+def diagonal_gradient(size: int, start: tuple[int, int, int], end: tuple[int, int, int]) -> Image.Image:
+    """A soft diagonal wash, computed small and upscaled to stay cheap."""
+    n = 256
+    img = Image.new('RGB', (n, n))
+    px = img.load()
+    for y in range(n):
+        for x in range(n):
+            t = (x + y) / (2 * (n - 1))
+            px[x, y] = mix(start, end, t)
+    return img.resize((size, size), Image.Resampling.BICUBIC)
+
+
+def radial_light(size: int, cx: float, cy: float, radius: float, color: tuple[int, int, int], alpha: int) -> Image.Image:
+    n = 256
+    mask = Image.new('L', (n, n), 0)
     px = mask.load()
-    cx, cy, radius = small * 0.26, small * 0.18, small * 0.78
-    for y in range(small):
-        for x in range(small):
-            d = math.hypot(x - cx, y - cy) / radius
-            px[x, y] = max(0, min(255, int(150 * (1 - d) ** 2)))
-    mask = mask.resize((size, size), Image.Resampling.BICUBIC)
-    layer = Image.new('RGBA', (size, size), (79, 209, 184, 0))
-    layer.putalpha(mask)
+    for y in range(n):
+        for x in range(n):
+            d = math.hypot(x - cx * n, y - cy * n) / (radius * n)
+            px[x, y] = max(0, min(alpha, int(alpha * (1 - d) ** 2)))
+    layer = Image.new('RGBA', (size, size), color + (0,))
+    layer.putalpha(mask.resize((size, size), Image.Resampling.BICUBIC))
     return layer
 
 
-def rounded_mask(size: int, radius_ratio: float = 0.225) -> Image.Image:
+def rounded_mask(size: int) -> Image.Image:
+    """Soft rounded-square silhouette for the legacy launcher icon."""
     mask = Image.new('L', (size, size), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
-        (0, 0, size - 1, size - 1), radius=int(size * radius_ratio), fill=255
+        (0, 0, size - 1, size - 1), radius=int(size * 0.245), fill=255
     )
     return mask
 
 
-def leaf_points(cx: float, cy: float, height: float, width: float, angle: float, steps: int = 160):
-    h = height / 2
-    w = width / 2
-    pts = []
-
-    def cubic(p0, p1, p2, p3, t):
-        mt = 1 - t
-        return (
-            mt ** 3 * p0[0] + 3 * mt ** 2 * t * p1[0] + 3 * mt * t ** 2 * p2[0] + t ** 3 * p3[0],
-            mt ** 3 * p0[1] + 3 * mt ** 2 * t * p1[1] + 3 * mt * t ** 2 * p2[1] + t ** 3 * p3[1],
-        )
-
-    bottom = (0, h)
-    top = (0, -h)
-    for i in range(steps + 1):
-        pts.append(cubic(bottom, (-w * 1.15, h * 0.55), (-w * 1.15, -h * 0.55), top, i / steps))
-    for i in range(steps + 1):
-        pts.append(cubic(top, (w * 1.15, -h * 0.55), (w * 1.15, h * 0.55), bottom, i / steps))
-
-    rad = math.radians(angle)
-    ca, sa = math.cos(rad), math.sin(rad)
-    out = []
-    for x, y in pts:
-        out.append((cx + x * ca - y * sa, cy + x * sa + y * ca))
-    return out
+def circle_mask(size: int, cx: float, cy: float, radius: float) -> Image.Image:
+    mask = Image.new('L', (size, size), 0)
+    ImageDraw.Draw(mask).ellipse(
+        (cx - radius, cy - radius, cx + radius, cy + radius), fill=255
+    )
+    return mask
 
 
-def ring_color(t: float) -> tuple[int, int, int, int]:
-    start = (129, 238, 210)
-    end = (64, 163, 149)
-    return tuple(round(start[i] + (end[i] - start[i]) * t) for i in range(3)) + (255,)
-
-
-def draw_ring(draw: ImageDraw.ImageDraw, cx: float, cy: float, radius: float, width: float) -> None:
-    start_angle, sweep = 126.0, 286.0
-    steps = 280
-    for i in range(steps):
-        a0 = start_angle + sweep * i / steps
-        a1 = start_angle + sweep * (i + 1) / steps + 0.35
-        draw.arc(
-            (cx - radius, cy - radius, cx + radius, cy + radius),
-            start=a0,
-            end=a1,
-            fill=ring_color(i / steps),
-            width=int(width),
-        )
-    for angle in (start_angle, start_angle + sweep):
+def ring_mask(size: int, cx: float, cy: float, radius: float, width: float) -> Image.Image:
+    mask = Image.new('L', (size, size), 0)
+    draw = ImageDraw.Draw(mask)
+    box = (cx - radius, cy - radius, cx + radius, cy + radius)
+    draw.arc(box, start=RING_START, end=RING_START + RING_SWEEP, fill=255, width=width)
+    for angle in (RING_START, RING_START + RING_SWEEP):
         rad = math.radians(angle)
         x = cx + radius * math.cos(rad)
         y = cy + radius * math.sin(rad)
         draw.ellipse(
-            (x - width / 2, y - width / 2, x + width / 2, y + width / 2),
-            fill=ring_color(0 if angle == start_angle else 1),
+            (x - width / 2, y - width / 2, x + width / 2, y + width / 2), fill=255
         )
+    return mask
+
+
+def draw_cutlery(size: int, cx: float, cy: float, unit: float) -> Image.Image:
+    """A fork and a knife on the plate, drawn upright then tilted as one mark."""
+    layer = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    ink = DEEP + (235,)
+    tip = cy - unit * 0.195
+    heel = cy + unit * 0.205
+    stem = cy + unit * 0.035
+    stem_w = max(3, int(unit * 0.027))
+
+    # Fork: three tines joined by a short shoulder, then a rounded handle.
+    fx = cx - unit * 0.093
+    for offset in (-0.027, 0.0, 0.027):
+        x = fx + unit * offset
+        draw.rounded_rectangle(
+            (x - unit * 0.0075, tip, x + unit * 0.0075, stem + unit * 0.005),
+            radius=unit * 0.006,
+            fill=ink,
+        )
+    draw.rounded_rectangle(
+        (fx - unit * 0.033, stem, fx + unit * 0.033, stem + unit * 0.033),
+        radius=unit * 0.012,
+        fill=ink,
+    )
+    draw.rounded_rectangle(
+        (fx - stem_w / 2, stem + unit * 0.022, fx + stem_w / 2, heel),
+        radius=unit * 0.010,
+        fill=ink,
+    )
+
+    # Knife: a tapered blade with a mint glint and the same rounded handle.
+    kx = cx + unit * 0.093
+    draw.polygon(
+        [
+            (kx - unit * 0.019, tip + unit * 0.010),
+            (kx + unit * 0.019, tip + unit * 0.048),
+            (kx + unit * 0.019, stem),
+            (kx - unit * 0.019, stem),
+        ],
+        fill=ink,
+    )
+    draw.line(
+        ((kx - unit * 0.010, tip + unit * 0.032), (kx - unit * 0.009, stem - unit * 0.012)),
+        fill=MINT_LIGHT + (155,),
+        width=max(1, int(unit * 0.005)),
+    )
+    draw.rounded_rectangle(
+        (kx - stem_w / 2, stem, kx + stem_w / 2, heel),
+        radius=unit * 0.010,
+        fill=ink,
+    )
+
+    return layer.rotate(CUTLERY_TILT, resample=Image.Resampling.BICUBIC, center=(cx, cy))
 
 
 def composition(size: int, with_background: bool, content_scale: float, rounded: bool) -> Image.Image:
-    scale = 4
-    big = size * scale
+    big = size * SCALE
+    unit = big * content_scale
+    cx = cy = big / 2
+
     if with_background:
-        base = gradient(big, DEEP, DEEP_2).convert('RGBA')
-        base = Image.alpha_composite(base, glow(big))
+        base = diagonal_gradient(big, DEEP, TEAL).convert('RGBA')
+        base = Image.alpha_composite(
+            base, radial_light(big, 0.24, 0.16, 0.72, (109, 227, 199), 78)
+        )
+        base = Image.alpha_composite(
+            base, radial_light(big, 0.86, 0.90, 0.65, (4, 28, 25), 70)
+        )
     else:
         base = Image.new('RGBA', (big, big), (0, 0, 0, 0))
 
-    cx, cy = big * 0.5, big * 0.5
-    unit = big * content_scale
+    # The open ring is the daily energy budget around the meal.
     ring_r = unit * 0.50
-    ring_w = unit * 0.052
-    leaf_h = unit * 0.78
-    leaf_w = unit * 0.44
+    ring_w = max(3, int(unit * 0.044))
+    mask = ring_mask(big, cx, cy, ring_r, ring_w)
+    bloom = mask.filter(ImageFilter.GaussianBlur(unit * 0.030)).point(lambda v: int(v * 0.34))
+    glow = Image.new('RGBA', (big, big), MINT_LIGHT + (0,))
+    glow.putalpha(bloom)
+    base = Image.alpha_composite(base, glow)
+    sheen = diagonal_gradient(big, MINT_LIGHT, MINT_DEEP).convert('RGBA')
+    sheen.putalpha(mask)
+    base = Image.alpha_composite(base, sheen)
 
-    # Soft shadow under the leaf.
+    base = Image.alpha_composite(
+        base,
+        radial_light(big, 0.5, 0.5, unit * 0.44 / big, (168, 240, 220), 26),
+    )
+
+    plate_r = unit * PLATE_RADIUS
+    plate_mask = circle_mask(big, cx, cy, plate_r)
+    shadow_mask = circle_mask(big, cx, cy + unit * 0.022, plate_r)
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(unit * 0.034))
     shadow = Image.new('RGBA', (big, big), (0, 0, 0, 0))
-    shadow_leaf = leaf_points(cx + unit * 0.025, cy + unit * 0.028, leaf_h, leaf_w, -35)
-    ImageDraw.Draw(shadow).polygon(shadow_leaf, fill=(0, 0, 0, 120))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(unit * 0.028))
+    shadow.putalpha(shadow_mask.point(lambda v: int(v * 0.48)))
     base = Image.alpha_composite(base, shadow)
 
-    ring = Image.new('RGBA', (big, big), (0, 0, 0, 0))
-    draw_ring(ImageDraw.Draw(ring), cx, cy, ring_r, ring_w)
-    base = Image.alpha_composite(base, ring)
-
-    # Leaf with a soft vertical gradient, clipped to its own silhouette.
-    leaf = leaf_points(cx, cy, leaf_h, leaf_w, -35)
-    leaf_mask = Image.new('L', (big, big), 0)
-    ImageDraw.Draw(leaf_mask).polygon(leaf, fill=255)
-    leaf_fill = gradient(big, (250, 245, 233), (230, 218, 192)).convert('RGBA')
-    leaf_fill.putalpha(leaf_mask)
-    base = Image.alpha_composite(base, leaf_fill)
-
-    # Veins, also clipped to the leaf.
-    veins = Image.new('RGBA', (big, big), (0, 0, 0, 0))
-    vdraw = ImageDraw.Draw(veins)
-    rad = math.radians(-35)
-    ca, sa = math.cos(rad), math.sin(rad)
-
-    def local(x: float, y: float) -> tuple[float, float]:
-        return (cx + x * ca - y * sa, cy + x * sa + y * ca)
-
-    vdraw.line(
-        (local(0, leaf_h * 0.34), local(0, -leaf_h * 0.36)),
-        fill=DEEP + (135,),
-        width=max(2, int(unit * 0.012)),
-        joint='curve',
+    plate = diagonal_gradient(big, CREAM_LIGHT, CREAM_DEEP).convert('RGBA')
+    plate.putalpha(plate_mask)
+    base = Image.alpha_composite(base, plate)
+    base = Image.alpha_composite(
+        base, radial_light(big, 0.44, 0.40, plate_r / big * 1.05, (255, 255, 255), 46)
     )
-    for fy in (0.17, 0.01, -0.15):
-        start = local(0, leaf_h * fy)
-        end = local(leaf_w * 0.26, leaf_h * (fy - 0.10))
-        mirror = local(-leaf_w * 0.26, leaf_h * (fy - 0.10))
-        vdraw.line((start, end), fill=DEEP + (95,), width=max(1, int(unit * 0.0065)))
-        vdraw.line((start, mirror), fill=DEEP + (95,), width=max(1, int(unit * 0.0065)))
-    veins.putalpha(Image.composite(veins.getchannel('A'), Image.new('L', (big, big), 0), leaf_mask))
-    base = Image.alpha_composite(base, veins)
+
+    rim = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    ImageDraw.Draw(rim).ellipse(
+        (cx - plate_r * 0.86, cy - plate_r * 0.86, cx + plate_r * 0.86, cy + plate_r * 0.86),
+        outline=DEEP + (46,),
+        width=max(1, int(unit * 0.005)),
+    )
+    base = Image.alpha_composite(base, rim)
+
+    cutlery = draw_cutlery(big, cx, cy, unit)
+    cutlery.putalpha(Image.composite(cutlery.getchannel('A'), Image.new('L', (big, big), 0), plate_mask))
+    base = Image.alpha_composite(base, cutlery)
 
     small = base.resize((size, size), Image.Resampling.LANCZOS)
     if with_background and rounded:
@@ -198,8 +235,7 @@ def main() -> None:
 
     foreground = {'mdpi': 108, 'hdpi': 162, 'xhdpi': 216, 'xxhdpi': 324, 'xxxhdpi': 432}
     for density, px in foreground.items():
-        fg = composition(px, False, 0.62, False)
-        save_png(fg, RES / f'mipmap-{density}' / 'ic_launcher_foreground.png')
+        save_png(composition(px, False, 0.62, False), RES / f'mipmap-{density}' / 'ic_launcher_foreground.png')
 
     splash = {'mdpi': 120, 'hdpi': 180, 'xhdpi': 240, 'xxhdpi': 360, 'xxxhdpi': 480}
     for density, px in splash.items():
