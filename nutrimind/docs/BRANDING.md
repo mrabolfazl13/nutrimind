@@ -8,8 +8,12 @@ as meals"; the open ring is the daily energy budget. There is no text, letter
 or framework mark in the icon, so the launcher surface is purely product
 identity.
 
-- Deep teal `#062521` → `#117A6F` background, mint `#99F4D6` ring,
-  cream `#FDFAF2` → `#E8DAC0` plate.
+- Deep teal `#05201D` → `#158576` background, mint `#A6F9DE` → `#46BCA2`
+  ring, cream `#FFFDF7` → `#E2D3B8` plate with a bevel rim.
+- The generator renders at up to 4× the target size with multi-stop gradients,
+  soft shadows, edge highlights and a small glowing progress dot, then
+  downsamples with Lanczos. Keep supersampling when editing it — flat shapes
+  at final resolution look crude at 48 px.
 - Master assets: `docs/branding/icon-1024.png`, `icon-512.png`.
 - Generator: `tool/generate_icons.py` (Pillow). Re-run
   `python tool/generate_icons.py` after changing colours or geometry; it
